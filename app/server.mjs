@@ -1,0 +1,31 @@
+import {createServer} from 'node:http';
+import {readdir,readFile} from 'node:fs/promises';
+import {extname} from 'node:path';
+
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
+const assets=new Map();
+async function load(path='') {
+  const base=new URL('./dist/'+path,import.meta.url);
+  for(const entry of await readdir(base,{withFileTypes:true})) {
+    const name=path+entry.name;
+    if(entry.isDirectory()) await load(name+'/');
+    else if(entry.isFile() && types[extname(name)]) assets.set('/'+name,{mime:types[extname(name)],body:await readFile(new URL(entry.name,base))});
+  }
+}
+await load();
+const index=assets.get('/index.html');
+if(!index) throw new Error('Missing index.html');
+const port=Number(process.env.SITE_PORT || 8080);
+createServer((req,res)=>{
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
+  res.setHeader('Cache-Control','private, no-store');
+  const end=(code,msg)=>{res.writeHead(code,{'Content-Type':'text/plain; charset=utf-8'});res.end(req.method==='HEAD'?undefined:msg);};
+  if(req.method!=='GET' && req.method!=='HEAD') {res.setHeader('Allow','GET, HEAD');return end(405,'Method not allowed');}
+  const path=(req.url||'/').split('?')[0];
+  if(path==='/healthz') return end(200,'OK');
+  const asset=path==='/'?index:assets.get(path);
+  if(!asset)return end(404,'Not found.');
+  res.writeHead(200,{'Content-Type':asset.mime,'Content-Length':asset.body.length});
+  res.end(req.method==='HEAD'?undefined:asset.body);
+}).listen(port,process.env.SITE_HOST||'0.0.0.0');

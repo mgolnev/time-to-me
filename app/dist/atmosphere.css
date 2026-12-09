@@ -1,0 +1,461 @@
+/* One landscape, several depths. Mobile scenes run edge to edge. */
+:root {
+  --bg:#f2e7cf;--white:#faf3e4;--ink:#263b2e;--muted:#58634b;--subtle:#6b725a;
+  --pine:#294737;--pine-dark:#233f30;--mint:#dde2c9;--border:#b2b59070;
+  --shadow:none;--gold:#e8c17f;--display:Georgia,"Times New Roman",serif;
+  background:#f2e7cf;
+}
+body {background:radial-gradient(ellipse at 90% 15%,#f8e6bf80,transparent 55%),linear-gradient(180deg,#f6ecd7,#e9e5cd 65%,#dce2c9);background-attachment:fixed}
+body::before {content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:url('./img/paper-grain.svg');opacity:.035;mix-blend-mode:multiply}
+h1,h2 {font-family:var(--display);font-weight:400;letter-spacing:-.035em}
+.page-heading h1 {font-size:clamp(2.5rem,7vw,3.8rem);line-height:1.04}
+.page-heading .muted {font-size:.86rem;margin-top:8px}
+.eyebrow {letter-spacing:.11em;font-weight:600;font-size:.67rem}
+.shell {padding:0 0 calc(82px + env(safe-area-inset-bottom));max-width:none}
+.page-narrow {max-width:900px;padding:32px 24px 24px;margin-inline:auto}
+.page-heading {padding-top:env(safe-area-inset-top);margin-bottom:28px}
+.button,.quiet,.text-button {font-weight:550;letter-spacing:-.01em}
+.button {background:linear-gradient(135deg,#3b5940,#294737);border:1px solid #d5bb7c80;color:#faf0d7;border-radius:28px;min-height:52px;padding:13px 23px;box-shadow:inset 0 1px #fff2ce30}
+.button:hover {background:#3a5741;color:#fff4db}
+.button.outline {background:transparent;border-color:#63714f99;color:#294737;box-shadow:inset 0 0 0 3px #f4e8cc80}
+.quiet {background:#f8efdba6;border-color:#b4b28b70;color:#294737;border-radius:22px}
+.text-button {background:transparent;color:#294737}
+.panel {border:0;border-bottom:1px solid #aeb38b80;border-radius:0;background:transparent;box-shadow:none;padding:26px 0}
+.stack {gap:0}
+.section-title h2 {font-size:1.8rem;font-weight:400}
+input,textarea,select {background:#faf2e1b3;border-color:#aaa98090;border-radius:14px;min-height:48px}
+input:focus,textarea:focus,select:focus {border-color:#66734e;outline-color:#aab18b}
+.switch {padding-block:15px;border-color:#b2b59066}
+.switch input {accent-color:#596c49}
+.tag {background:#dce1c4;border-color:#adb58a;color:#344a35;border-radius:20px}
+
+/* The home screen is a single poster, with controls over its quiet sky. */
+.day-page {width:100%;margin:0}
+.day-stage {position:relative;isolation:isolate}
+.day-stage > .page-heading {position:absolute;z-index:2;top:0;left:0;right:0;margin:0;padding:calc(26px + env(safe-area-inset-top)) 24px 0;align-items:flex-start}
+.day-stage > .page-heading h1 {font-size:2.55rem;color:#243c2b}
+.day-stage .page-settings {min-height:44px;padding:6px 0;font-size:.8rem;background:transparent;align-self:start;color:#294737}
+.day-stage .program-picker {position:absolute;z-index:2;top:calc(132px + env(safe-area-inset-top));left:24px;right:24px;display:flex;gap:18px;margin:0;border-bottom:1px solid #75826045}
+.day-stage .program-picker .quiet {position:relative;flex:1;min-width:0;padding:10px 0 13px;border:0;border-radius:0;background:transparent;font-size:.78rem;line-height:1.3;font-weight:550;box-shadow:none;color:#46573f}
+.day-stage .program-picker [aria-pressed="true"] {color:#233b2a;background:none}
+.day-stage .program-picker [aria-pressed="true"]::after {content:"";height:2px;position:absolute;bottom:-1px;left:0;right:0;background:#65784e;border-radius:3px}
+.day-page .program-carousel {border-radius:0;gap:0;width:100%;margin:0;scroll-behavior:smooth;outline-offset:-4px}
+.day-page .program-card {min-height:calc(100svh - 68px - env(safe-area-inset-bottom));border-radius:0;background-color:#a4ad88;background-size:cover;background-position:68% 50%;align-items:flex-end}
+.day-page .cover-morning {background-image:url('./img/wellness-v1.webp')}
+.day-page .cover-lower {background-image:url('./img/landscape-hills.svg');background-position:45% 50%}
+.day-page .cover-upper {background-image:url('./img/wellness-v1.webp');background-position:78% 50%}
+.day-page .program-card::before {background:linear-gradient(180deg,#f5e8cbe8 0%,#f5e8cbab 18%,#f5e8cb00 40%,#203e2c20 51%,#203b2ed9 100%)}
+.day-page .hero-inner {width:100%;max-width:740px;padding:230px 24px 42px;z-index:1;animation:scene-copy .55s ease-out both}
+.day-page .program-card h2 {font-family:var(--display);font-size:clamp(2.7rem,11.8vw,4.7rem);font-weight:400;letter-spacing:-.045em;line-height:1.02;max-width:12ch;color:#fff0d4;text-wrap:balance}
+.day-page .program-card p {margin-top:14px;font-size:.95rem;color:#f1e7cd}
+.day-page .hero .button {min-height:54px;margin-top:24px;background:linear-gradient(120deg,#f5dbab,#e7bd77);border-color:#f6dfa7;color:#2d432f;padding:14px 28px;border-radius:29px;box-shadow:inset 0 0 0 3px #fff5d52b}
+.day-page .day-actions {min-height:54px;margin:0;padding:8px 24px;background:linear-gradient(#e9e1c4,#efe7d0);border-top:1px solid #e8c17f88}
+.day-actions .text-button {font-size:.85rem}
+
+/* An open landscape behind the actual habit chart, not a row of cards. */
+.habit-section {position:relative;isolation:isolate;width:100%;max-width:none;margin:0;padding:42px 24px 38px;border:0;background:#eee7cf url('./img/landscape-hills.svg') center bottom/cover no-repeat;overflow:hidden}
+.habit-section::before {content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,#f5ecd7f2 0%,#f5ecd7c9 38%,#e7e5cd45 100%);border-top:1px solid #b1aa7a60;border-bottom:1px solid #b1aa7a60}
+.habit-heading {align-items:flex-start;max-width:800px;margin-inline:auto}
+.habit-heading h2 {font-family:var(--display);font-size:clamp(1.85rem,7vw,2.7rem);font-weight:400;line-height:1.07;letter-spacing:-.035em;max-width:12ch;margin-top:10px}
+.habit-heading .eyebrow,.habit-heading .text-button {color:#4b5c3f}
+.habit-heading .text-button {padding-top:18px;font-size:.78rem}
+.habit-chart {max-width:800px;margin:27px auto 22px;gap:14px}
+.habit-day {color:#3f533b;font-size:.75rem;gap:8px}
+.habit-day svg {height:112px;max-width:47px;filter:drop-shadow(0 5px 8px #2c4b3020)}
+.habit-count {font-size:.83rem;color:#294737}
+.habit-note {max-width:800px;margin-inline:auto;color:#40523b;font-size:.86rem}
+.rhythm-page {padding-left:0;padding-right:0;max-width:none}
+.rhythm-page > .page-heading,.rhythm-page > .history-section {padding-inline:24px;max-width:850px;margin-inline:auto}
+.rhythm-page .habit-heading h2 {max-width:none}
+.history-section {padding-top:28px}
+.history-section .section-title {margin-bottom:10px}
+.event-line {padding:20px 0;border-color:#b7ba9870}
+.event-line .category {border-radius:50%;background:#c9d2ac70;border:1px solid #aeb58b60;color:#526c47}
+.event-main strong {font-weight:550}
+
+/* Completion opens as a whole scene, then dissolves into the next step. */
+.summary-page {max-width:none;display:block;margin:0}
+.completion-hero {min-height:calc(73svh - 32px);border-radius:0;width:100%;background:#e8ddbd}
+.completion-hero > img {object-position:72% 54%}
+.completion-copy {max-width:none;width:100%;min-height:calc(73svh - 32px);padding:calc(36px + env(safe-area-inset-top)) 24px 30px;background:linear-gradient(180deg,#f5e7ccdb,#f5e7cb66 36%,#eee5ca00 70%)}
+.completion-copy h1 {font-family:var(--display);font-size:clamp(2.8rem,11vw,4.6rem);font-weight:400;line-height:1.03;max-width:8ch;color:#243c2b;letter-spacing:-.045em;margin:15px 0}
+.completion-copy p {max-width:22ch;color:#344a35;font-size:.88rem}
+.completion-copy .eyebrow {font-size:.72rem}
+.next-practice {padding:38px 24px;background:radial-gradient(ellipse at 90% 0%,#d4d7b6,transparent 70%),linear-gradient(#f2e6c9,#ece4cc);border-top:1px solid #b9a87577;border-bottom:1px solid #b2b59070;gap:10px 20px}
+.next-practice h2 {font-family:var(--display);font-weight:400;font-size:2rem}
+.next-practice .eyebrow {color:#62704d}
+.next-practice .button {min-height:52px;margin-top:10px}
+.summary-page > .actions {padding:25px 24px 36px;background:#e5e3c9}
+.summary-page > .actions .button {width:100%;max-width:420px}
+
+/* Timer surfaces belong to the same landscape; geometry remains constant. */
+.training {background:#f2e7cf}
+.training .shell {max-width:none;padding:calc(10px + env(safe-area-inset-top)) 0 max(20px,env(safe-area-inset-bottom))}
+.session-top,.session-overview {margin-left:20px;margin-right:20px}
+.session-top .quiet {background:transparent;border-color:transparent;box-shadow:none;color:#294737}
+.session-top h1 {font-family:inherit;font-weight:500;letter-spacing:0;font-size:.8rem}
+.session-overview {margin-top:8px;font-size:.7rem;color:#59654c}
+.training .track {margin:8px 20px 16px;height:3px;background:#c8ccaa}
+.training .track > div {background:linear-gradient(90deg,#86966a,#4c6848)}
+.training .runner,.training .runner.is-rest {max-width:none;gap:0;margin:0;align-items:stretch}
+.training .runner-plate {height:clamp(145px,22svh,210px);border:0;border-radius:0;background:linear-gradient(135deg,#f8f0df,#e9e5ce);padding:10px 20px}
+.training .runner-plate img {mix-blend-mode:multiply;object-fit:contain;max-height:100%;width:100%}
+.training .rest-scene {padding:0}
+.training .rest-scene img {mix-blend-mode:normal;object-position:68% 53%}
+.training .runner {--phase-bg:linear-gradient(145deg,#e1e3c6,#f3e7cc);--phase-ink:#2a4331}
+.training .phase-work {--phase-bg:radial-gradient(ellipse at 100% 0%,#61714c70,transparent 70%),linear-gradient(145deg,#294b37,#1e382b);--phase-ink:#f7ecd4}
+.training .runner.is-rest {--phase-bg:radial-gradient(ellipse at 0% 10%,#f6dfb4aa,transparent 60%),linear-gradient(160deg,#ece6c9,#d4ddbd);--phase-ink:#334a33}
+.training .phase-side {--phase-bg:linear-gradient(135deg,#efdaaf,#dfe1c0);--phase-ink:#34452f}
+.training .runner.is-paused {--phase-bg:linear-gradient(150deg,#dce0ca,#ece6d0);--phase-ink:#344731}
+.training .runner .runner-panel {border:0;border-top:1px solid #c5b277a1;border-radius:0;background:var(--phase-bg);padding:16px 24px 10px;animation:surface-appear .2s ease-out;transition:background .3s ease}
+.training .runner-heading {min-height:128px;gap:7px}
+.training .runner .runner-heading h2 {font-family:var(--display);font-size:1.9rem;font-weight:400;line-height:1.12;letter-spacing:-.035em}
+.training .runner .runner-instruction {font-size:.87rem}
+.training .runner .runner-position {font-size:.75rem}
+.training .runner .runner-time,.training .runner.is-rest .runner-time {margin:14px 0}
+.training .runner .runner-clock,.training .runner.is-rest .runner-clock {font-family:inherit;font-size:5.25rem;font-weight:550;letter-spacing:-.065em;line-height:1}
+.training .phase-track {height:2px;max-width:240px;margin-bottom:21px}
+.training .runner-controls {gap:12px}
+.training .runner .runner-controls .button {border-radius:28px;min-height:54px;box-shadow:inset 0 0 0 3px #fff5d519;font-size:.87rem}
+.training .phase-work .runner-controls .button:not(.outline) {background:linear-gradient(135deg,#f2d69f,#e4ba74);border-color:#f1d59c;color:#293d2d}
+.training .is-rest .runner-controls .button:not(.outline) {background:#3d583c;border-color:#819464;color:#f9efd6}
+.training .is-paused .runner-controls .button:not(.outline) {background:#3a533c;border-color:#819464;color:#f9efd6}
+.training .runner .button.outline {border-color:currentColor;background:transparent;color:inherit;box-shadow:inset 0 0 0 3px #f6e8c519}
+.training .runner-more {margin-top:18px;border-top:1px solid #98a17f66}
+.training .phase-work .runner-more {border-color:#c8c69b45}
+.training .runner-more summary {min-height:52px;font-weight:450;font-size:.83rem;text-decoration:none}
+.training .runner-technique {background:#f6ebd4e6;border-radius:2px 18px 2px 18px;border:1px solid #e9d8ae;color:#293f2d;padding:18px;line-height:1.55}
+.training .runner .runner-secondary .quiet {background:#f4ead1;color:#29432f;border-color:#b0b68a;border-radius:22px;font-size:.81rem;min-height:46px}
+.training .rest-extra .quiet {background:transparent;border-color:transparent;color:#3b5338;min-height:44px;font-weight:450}
+
+/* Settings and planning are large continuous sections on paper. */
+.settings-page .panel,.plan-page .panel {padding-block:26px}
+.settings-page .panel:first-child,.plan-page .panel:first-child {padding-top:0}
+.settings-page .section-title {margin-bottom:20px}
+.settings-page .section-title h2,.plan-page .section-title h2 {font-size:1.9rem}
+.settings-page .actions {padding-block:22px;justify-content:stretch}
+.settings-page .actions .button {width:100%}
+.settings-page .field > span {font-size:.83rem;color:#526348}
+.settings-page .meta {font-size:.81rem;line-height:1.5}
+.week button,.calendar-grid button {background:#f5edda88;border-color:#afb38b60;border-radius:22px}
+.week button[aria-pressed="true"],.calendar-grid button[aria-pressed="true"] {background:#d6ddbb;border-color:#8f9d6d}
+.filter-bar {padding:24px;max-width:900px;margin-inline:auto}
+.library-grid {grid-template-columns:1fr;gap:0;max-width:850px;margin-inline:auto}
+.library-card {border:0;border-bottom:1px solid #b4b58e80;border-radius:0;background:transparent;padding:24px;grid-template-columns:1fr;text-align:left}
+.library-card .plate {height:230px;background:#f8f0df;mix-blend-mode:multiply;border-radius:0}
+.library-card-info {padding:20px 0 0}
+.library-card-info strong {font-family:var(--display);font-weight:400;font-size:1.65rem;line-height:1.1}
+.library-card-info .meta {margin-top:8px}
+.dialog-head,.dialog-body {background:#f4ead4}
+dialog {background:#f4ead4;border:1px solid #9fa47d;border-radius:22px;box-shadow:0 30px 90px #273c2b35}
+.dialog-head h2 {font-family:var(--display);font-size:1.7rem;font-weight:400}
+
+/* A paper navigation rail, with a quiet gold marker instead of boxed tabs. */
+.mobile-nav {background:#f6ecd8ed;border-top:1px solid #a4ac7d77;backdrop-filter:blur(16px);padding-top:7px}
+.mobile-nav .nav-link {position:relative;border-radius:0;background:transparent;color:#667052;font-weight:450;min-height:50px}
+.mobile-nav .nav-link[aria-current="page"] {background:transparent;color:#294737}
+.mobile-nav .nav-link[aria-current="page"]::before {content:"";position:absolute;top:-8px;width:26px;height:2px;border-radius:2px;background:#be9759}
+@keyframes scene-copy {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes surface-appear {from{opacity:.7}to{opacity:1}}
+@media (min-width:701px) {
+  .day-stage > .page-heading {padding-left:max(40px,calc((100vw - 1120px)/2));padding-right:max(40px,calc((100vw - 1120px)/2))}
+  .day-stage .program-picker {left:max(40px,calc((100vw - 1120px)/2));right:auto;width:500px;gap:28px}
+  .day-page .hero-inner {margin-left:max(16px,calc((100vw - 1120px)/2));padding-left:24px}
+  .day-page .program-card {min-height:min(850px,calc(100svh - 68px));background-position:center 55%}
+  .day-page .cover-lower {background-size:cover}
+  .habit-section {padding:55px max(40px,calc((100vw - 800px)/2))}
+  .completion-copy {padding-left:max(40px,calc((100vw - 1000px)/2))}
+  .completion-hero,.completion-copy {min-height:75svh}
+  .next-practice {padding-inline:max(40px,calc((100vw - 800px)/2))}
+  .training .runner,.training .runner.is-rest {max-width:1160px;margin-inline:auto;grid-template-columns:1fr 1fr;gap:0}
+  .training .runner-plate {height:100%;min-height:550px;max-height:none}
+  .training .runner .runner-panel {border-top:0;border-left:1px solid #c5b277a1;padding:30px}
+  .training .session-top,.training .session-overview,.training .track {max-width:1120px;margin-inline:auto}
+  .training .session-top {padding-top:12px}
+  .training .runner-heading {min-height:150px}
+  .training .runner .runner-heading h2 {font-size:2.3rem}
+  .training .runner .runner-clock,.training .runner.is-rest .runner-clock {font-size:7rem}
+}
+@media (max-width:360px) {
+  .day-stage > .page-heading {padding-inline:20px}
+  .day-stage .program-picker {left:20px;right:20px;gap:12px}
+  .day-stage .program-picker .quiet {font-size:.71rem}
+  .day-page .hero-inner {padding-inline:20px;padding-bottom:30px}
+  .day-page .program-card h2 {font-size:2.6rem}
+  .training .runner .runner-panel {padding-inline:20px}
+  .training .runner-heading {min-height:136px}
+  .training .runner .runner-heading h2 {font-size:1.75rem}
+  .training .runner .runner-clock,.training .runner.is-rest .runner-clock {font-size:4.7rem}
+  .habit-section {padding-inline:20px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .day-page .hero-inner,.training .runner .runner-panel {animation:none}
+  .day-page .program-carousel {scroll-behavior:auto}
+}
+/* Keep the face in the portrait crop while preserving sky for the controls. */
+@media (max-width:700px) {
+  .day-page .cover-morning {background-position:84% 50%}
+  .day-page .cover-upper {background-position:86% 50%}
+  .completion-hero > img {object-position:84% 54%}
+}
+.shell > .page-heading {padding:calc(30px + env(safe-area-inset-top)) 24px 0;max-width:900px;margin-inline:auto}
+.day-page {max-width:none}
+
+/* The next action stays in the scene; decoration supports it. */
+.day-page .hero-context {font-size:.92rem;font-weight:600;letter-spacing:.015em;margin:0 0 12px;color:#fff0d4}
+.day-stage .program-picker .quiet {font-size:.9rem;min-height:52px;color:#33462e}
+.day-stage .program-picker [aria-pressed="true"] {font-weight:750;color:#203a29}
+.day-stage .program-picker [aria-pressed="true"]::after {height:3px;background:#3f5b38}
+.day-stage .page-settings {font-size:.9rem}
+.mobile-nav .nav-link {color:#46563b;font-size:.81rem}
+.mobile-nav .nav-link[aria-current="page"] {font-weight:700}
+.session-overview {font-size:.8rem;color:#44553a}
+.training .runner-heading {position:relative;padding-top:26px}
+.pause-state {position:absolute;top:2px;left:0;right:0;font:600 .75rem/1.3 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;min-height:18px}
+.training .runner.is-paused {--phase-bg:linear-gradient(145deg,#e1e3c6,#f3e7cc);--phase-ink:#2a4331}
+.training .phase-work.is-paused {--phase-bg:radial-gradient(ellipse at 100% 0%,#61714c70,transparent 70%),linear-gradient(145deg,#294b37,#1e382b);--phase-ink:#f7ecd4}
+.training .runner.is-rest.is-paused {--phase-bg:radial-gradient(ellipse at 0% 10%,#f6dfb4aa,transparent 60%),linear-gradient(160deg,#ece6c9,#d4ddbd);--phase-ink:#334a33}
+.training .phase-work.is-paused .runner-controls .button:not(.outline) {background:linear-gradient(135deg,#f2d69f,#e4ba74);border-color:#f1d59c;color:#293d2d}
+.training .runner-plate {background:radial-gradient(ellipse at 25% 80%,#c9d1b480,transparent 60%),linear-gradient(135deg,#f6edda,#e4dfc4)}
+.training .runner-plate:not(.rest-scene) img,.library-card .plate img,.next-plate img {filter:sepia(.32) saturate(.7);mix-blend-mode:multiply}
+.training .runner .runner-instruction {font-size:1rem}
+.training .runner .runner-position {font-size:.88rem}
+.training .runner-more summary {font-size:.92rem}
+.training .runner .runner-controls .button {font-size:.94rem;padding-inline:12px}
+
+/* Completion is a destination, with a visible way to finish. */
+.completion-hero,.completion-copy {min-height:calc(100svh - 68px - env(safe-area-inset-bottom))}
+.completion-copy {display:flex;flex-direction:column;align-items:flex-start;padding:calc(30px + env(safe-area-inset-top)) 24px 32px;background:linear-gradient(180deg,#f8ebd2f2 0%,#f5e7cbbb 27%,#2b442800 52%,#203b2eec 100%)}
+.completion-copy h1 {max-width:10ch;margin:20px 0 12px;font-size:clamp(2.7rem,11vw,4.7rem)}
+.completion-copy .completion-result {font-size:1rem;font-weight:600;max-width:28ch}
+.completion-copy .completion-status {margin-top:auto;padding-top:90px;color:#fff0d4;font-size:.94rem;max-width:30ch}
+.completion-actions {display:flex;align-items:center;gap:14px;width:100%;margin-top:20px}
+.completion-actions .button {background:linear-gradient(120deg,#f5dbab,#e7bd77);color:#293f2d;border-color:#f6dfa7;min-width:145px}
+.completion-actions .text-button {color:#fff0d4;min-height:52px;font-size:.95rem}
+.next-practice {display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding-block:38px}
+.next-practice .next-note {font-size:.95rem;color:#4a5c3d}
+.next-practice h2 {line-height:1.1}
+.summary-empty {min-height:65svh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.habit-period {font-size:.9rem;margin-top:12px;color:#485a3c}
+.habit-chart {position:relative;gap:8px;align-items:start;margin-block:30px}
+.habit-chart::before {content:"";position:absolute;top:22px;left:5%;right:5%;height:1px;background:#87966b88;z-index:-1}
+.habit-day {gap:8px;font-size:.88rem}
+.habit-orb {display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:1px solid #8c9c7380;background:#ede8d5a6;box-shadow:inset 0 0 0 4px #f7eed250;color:#35503a}
+.has-practice .habit-orb {background:radial-gradient(circle at 35% 25%,#f6e1a8,#c9ad6b);border-color:#a59258;box-shadow:0 5px 16px #a18d4f25,inset 0 0 0 4px #fff2ca40}
+.habit-orb .icon {width:19px;height:19px}
+.is-today .habit-orb {outline:1.5px solid #3e5b3d;outline-offset:4px}
+.is-today {font-weight:700}
+.habit-date {font-size:.78rem;color:#526246}
+.habit-note {line-height:1.5;font-size:.95rem}
+.habit-heading h2 {max-width:16ch}
+.habit-heading .text-button {font-size:.9rem}
+
+/* One audio decision, shared by setup, preferences and the runner. */
+.audio-choices {border:0;padding:0;margin:0 0 18px;display:grid;gap:0;min-width:0}
+.audio-choice {display:flex;align-items:center;gap:16px;padding:17px 4px;border-bottom:1px solid #aeb38b70;cursor:pointer;min-height:76px}
+.audio-choice input {appearance:auto;min-height:22px;width:22px;height:22px;accent-color:#41603c;flex-shrink:0}
+.audio-choice span {display:flex;flex-direction:column;gap:5px}
+.audio-choice strong {font-size:1.05rem;font-weight:600;color:#2d442f}
+.audio-choice small {font-size:.88rem;color:#526246;line-height:1.35}
+.audio-choice:has(input:checked) {background:linear-gradient(90deg,#d9dfbd80,transparent);border-bottom-color:#617b4e}
+.audio-hint {line-height:1.5;margin:12px 0 18px}
+#prepare-form > .button,#session-audio-form > .button {width:100%;margin-block:8px}
+.prepare-actions {margin-top:22px}
+.prepare-actions .button {width:100%}
+#audio-feedback {line-height:1.5;margin-block:14px}
+#audio-feedback:empty {display:none}
+#audio-confirm {display:flex;align-items:center;gap:8px;margin-block:14px}
+#audio-confirm[hidden] {display:none}
+.settings-page .switch input {appearance:none;min-height:30px;width:50px;height:30px;border-radius:20px;background:#c9cbb4;position:relative;border:1px solid #899879;transition:background .15s}
+.settings-page .switch input::after {content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:#fbf4df;box-shadow:0 1px 3px #29473725;transition:transform .15s}
+.settings-page .switch input:checked {background:#496540}
+.settings-page .switch input:checked::after {transform:translateX(20px)}
+.settings-page .switch input:disabled {opacity:.45}
+.voice-settings summary {padding-block:18px;font-size:1rem}
+.settings-page .field > span {font-size:.92rem;color:#3e5336}
+.settings-page .meta {font-size:.9rem}
+@media (min-width:701px) {
+ .completion-copy {padding-left:max(40px,calc((100vw - 1000px)/2));max-width:none}
+ .completion-hero,.completion-copy {min-height:calc(100svh - 68px)}
+ .completion-actions {max-width:500px}
+}
+@media (max-width:360px) {
+ .day-stage .program-picker {gap:10px}
+ .day-stage .program-picker .quiet {font-size:.84rem}
+ .day-page .hero-context {font-size:.82rem}
+ .completion-copy {padding-inline:20px}
+ .completion-copy .completion-status {padding-top:45px}
+ .completion-copy .completion-result {font-size:.9rem}
+ .habit-orb {width:34px;height:34px}
+ .habit-chart::before {top:17px}
+ .training .runner .runner-controls .button {font-size:.84rem;padding-inline:8px}
+}
+@media (prefers-reduced-motion:reduce) {.settings-page .switch input,.settings-page .switch input::after {transition:none}}
+
+.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+
+/* A single painted panorama. Program choices replace content, never the scenery. */
+.panorama-page {position:relative;isolation:isolate;background:#284333;overflow:clip}
+.panorama-page::before {content:"";position:absolute;z-index:-1;top:0;left:0;right:0;height:calc(100svh + 140px);pointer-events:none;background:linear-gradient(180deg,#f5e8cbe8 0%,#f5e8cba6 16%,#203b2ea6 43%,#284333 85%,#284333 100%),url('./img/wellness-v1.webp') 84% top/cover no-repeat}
+.day-page .practice-scene {background:none;border-radius:0;min-height:calc(100svh - 68px - env(safe-area-inset-bottom));width:100%;margin:0}
+.day-page .practice-scene::before {display:none}
+.day-page .practice-scene .hero-inner {animation:none}
+.panorama-page .day-actions {background:transparent;border:0;padding-top:12px;padding-bottom:12px}
+.panorama-page .day-actions .text-button {color:#f5e6c6}
+.panorama-page .habit-section {background:transparent;color:#f5e6c6;padding-top:32px}
+.panorama-page .habit-section::before {display:none}
+.panorama-page .habit-heading h2 {color:#fff0d4}
+.panorama-page .habit-heading .eyebrow,.panorama-page .habit-period,.panorama-page .habit-note,.panorama-page .habit-heading .text-button {color:#e1dfc2}
+.panorama-page .habit-day,.panorama-page .habit-date {color:#e1dfc2}
+.panorama-page .habit-chart::before {background:#a9b88c88}
+.panorama-page .habit-orb {background:#466046;border-color:#bec9a570;color:#f6e5bb;box-shadow:inset 0 0 0 4px #dce5b90c}
+.panorama-page .has-practice .habit-orb {background:radial-gradient(circle at 35% 25%,#f6e1a8,#c9ad6b);color:#35503a;border-color:#dec28b;box-shadow:0 5px 16px #132f2425,inset 0 0 0 4px #fff2ca40}
+.panorama-page .is-today .habit-orb {outline-color:#ead29c}
+@media (min-width:701px) {.panorama-page::before {background-position:center 55%;height:calc(100svh + 200px)}}
+
+
+/* The upcoming practice reads as one illustration with a clear caption. */
+.training .runner-next {display:block;text-align:left;border-top:1px solid #788b5b40;margin-top:12px;padding:20px 0 8px;min-width:0}
+.training .runner-next .next-kicker {margin:0 0 14px;color:#526348;font:600 .75rem/1.4 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.training .next-layout {display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:18px}
+.training .runner-next .next-plate {width:104px;height:104px;min-width:0;padding:6px;border-radius:20px;background:linear-gradient(145deg,#f9f0da90,#e1e2c34d);mix-blend-mode:multiply;overflow:hidden}
+.training .next-plate img {display:block;width:100%;height:100%;object-fit:contain}
+.training .next-copy {min-width:0}
+.training .runner-next h3 {font-family:var(--display);font-weight:400;font-size:1.55rem;letter-spacing:-.025em;line-height:1.14;margin:0 0 10px;text-wrap:pretty;overflow-wrap:break-word}
+.training .runner-next .next-dose {font-size:.98rem;line-height:1.45;color:#354b33;margin:0}
+.training .runner-next .next-side {font-size:.88rem;line-height:1.4;color:#526348;margin:6px 0 0}
+@media (max-width:360px) {
+ .training .next-layout {grid-template-columns:76px minmax(0,1fr);gap:14px}
+ .training .runner-next .next-plate {width:76px;height:88px;padding:3px;border-radius:16px}
+ .training .runner-next h3 {font-size:1.3rem;margin-bottom:8px}
+ .training .runner-next .next-dose {font-size:.9rem}
+ .training .runner-next .next-side {font-size:.83rem}
+}
+
+/* Today and the result are states of the same painted scene. */
+.unified-day .day-stage {min-height:calc(100svh - 68px - env(safe-area-inset-bottom))}
+.unified-day .practice-scene {min-height:calc(100svh - 68px - env(safe-area-inset-bottom))}
+.unified-day .hero-inner {padding:150px 24px 112px}
+.unified-day .day-stage .program-picker {top:auto;bottom:22px;border-bottom:1px solid #e8dfb64d;gap:14px}
+.unified-day .day-stage .program-picker .quiet {color:#e1e4ce;font-size:.92rem;padding:10px 0 12px}
+.unified-day .day-stage .program-picker [aria-pressed="true"] {color:#fff0d4}
+.unified-day .day-stage .program-picker [aria-pressed="true"]::after {background:#e8c17f}
+.unified-day .program-card h2 {max-width:13ch;line-height:1.04}
+.unified-day .hero .button {margin-top:22px;max-width:100%;white-space:normal;text-align:center;line-height:1.3}
+.unified-day .day-memory {position:absolute;z-index:2;top:calc(106px + env(safe-area-inset-top));left:24px;right:24px}
+.unified-day .day-memory .text-button {padding:0;min-height:36px;font-size:.86rem;color:#294737;text-align:left;text-decoration:underline;text-decoration-color:#29473755;text-underline-offset:5px}
+.unified-day.is-reflection .reflection-copy {align-self:stretch;display:flex;flex-direction:column;align-items:flex-start;min-height:calc(100svh - 68px - env(safe-area-inset-bottom));padding:calc(126px + env(safe-area-inset-top)) 24px 112px;max-width:none}
+.unified-day.is-reflection .hero-context {color:#294737;max-width:28ch;font-size:.9rem;font-weight:600;line-height:1.4;margin:0 0 12px}
+.unified-day.is-reflection .program-card h2 {color:#243c2b;max-width:10ch;font-size:clamp(2.7rem,11vw,4.7rem);line-height:1.04}
+.unified-day .day-save-status {color:#fff0d4;margin-top:auto;padding-top:100px;line-height:1.5;font-size:.93rem}
+.unified-day .hero-actions {width:100%;display:flex;align-items:center}
+.unified-day .hero-actions .button {margin-top:18px}
+.unified-day .day-next {padding:18px 24px 40px;color:#e1dfc2;max-width:848px;margin-inline:auto}
+.unified-day .day-next h2 {font-size:2rem;color:#fff0d4;margin:14px 0 10px;line-height:1.1}
+.unified-day .day-next p {font-size:.95rem;line-height:1.5}
+.unified-day .day-next .eyebrow {font-size:.73rem}
+.unified-day .day-next .text-button {padding-left:0;margin-top:12px;color:#ead29c;font-size:.95rem;text-decoration:underline;text-underline-offset:5px}
+@media (min-width:701px) {
+ .unified-day .day-stage .program-picker {left:max(40px,calc((100vw - 1120px)/2));right:auto;width:500px}
+ .unified-day .day-memory {left:max(40px,calc((100vw - 1120px)/2))}
+ .unified-day.is-reflection .reflection-copy {padding-left:max(40px,calc((100vw - 1120px)/2));margin-left:0}
+}
+@media (max-width:360px) {
+ .unified-day .hero-inner {padding-inline:20px}
+ .unified-day .day-stage .program-picker {left:20px;right:20px;gap:10px}
+ .unified-day .day-stage .program-picker .quiet {font-size:.84rem}
+ .unified-day .day-memory {left:20px;right:20px}
+ .unified-day .day-memory .text-button {font-size:.8rem}
+ .unified-day.is-reflection .reflection-copy {padding-inline:20px}
+}
+@media (max-height:680px) and (max-width:700px) {
+ .unified-day .hero-inner {padding-top:130px;padding-bottom:100px}
+ .unified-day .program-card h2 {font-size:2.1rem;max-width:14ch}
+ .unified-day .hero-context {font-size:.84rem;margin-bottom:8px}
+ .unified-day .program-card .practice-duration {font-size:.9rem;margin-top:10px}
+ .unified-day .hero .button {margin-top:16px;min-height:50px}
+ .unified-day.is-reflection .reflection-copy {padding-top:116px;padding-bottom:100px}
+ .unified-day.is-reflection .program-card h2 {font-size:2.45rem;max-width:10ch}
+ .unified-day .day-save-status {padding-top:45px;font-size:.86rem}
+}
+
+.unified-day {overflow-anchor:none}
+.unified-day.is-reflection .reflection-copy .day-save-status {margin-top:auto}
+
+/* Actions convey frequency: begin, resume, and an occasional repeat. */
+.unified-day .practice-actions {display:flex;align-items:center;gap:14px;min-height:54px;margin-top:22px}
+.unified-day .hero .practice-actions > .button {margin-top:0;min-width:144px;flex-shrink:0}
+.unified-day .hero .button.practice-primary {background:linear-gradient(120deg,#f5dbab,#e7bd77);border-color:#f6dfa7;color:#2d432f;box-shadow:inset 0 0 0 3px #fff5d52b}
+.unified-day .hero .button.practice-secondary {background:#d2ddc2;border-color:#b9c9ad;color:#2a4331;box-shadow:inset 0 0 0 3px #eff4dc33}
+.unified-day .hero .button.practice-tertiary {background:transparent;border-color:#cad4bf80;color:#dce4d1;box-shadow:none}
+.unified-day .hero .button.practice-primary:hover {background:#f4d69f}
+.unified-day .hero .button.practice-secondary:hover {background:#e0e8d2}
+.unified-day .hero .button.practice-tertiary:hover {background:#dce4d110;border-color:#dce4d1b3}
+.unified-day .hero .manual-done {font-size:.8rem;line-height:1.35;color:#e0e5d4;opacity:.76;background:transparent;min-height:44px;padding:8px 0;max-width:145px;text-align:left;gap:6px;box-shadow:none;justify-content:flex-start}
+.unified-day .hero .manual-done:hover {opacity:1;color:#f5ecd4}
+.unified-day .habit-heading h2 {margin-top:0}
+.unified-day .habit-heading .text-button {padding-top:0}
+.unified-day .habit-section {padding-bottom:24px}
+.unified-day .habit-chart {margin-bottom:0}
+.unified-day .day-next .eyebrow {text-transform:none;letter-spacing:0;font-size:1rem;font-weight:550}
+
+/* Glass sits over the actual page, rather than a strip of empty paper. */
+body.at-home {background:#284333}
+.mobile-nav {background:#f4ecd69c;border-top-color:#aab18b50;backdrop-filter:blur(24px) saturate(135%);-webkit-backdrop-filter:blur(24px) saturate(135%)}
+.at-home .mobile-nav {background:#203b2e70;border-top-color:#e4ddb329;box-shadow:0 -8px 30px #152b2112}
+.at-home .mobile-nav .nav-link {color:#d8e0cd;background:transparent}
+.at-home .mobile-nav .nav-link[aria-current="page"] {color:#f2d69f}
+.at-home .mobile-nav .nav-link[aria-current="page"]::before {background:#e8c17f}
+.at-home .mobile-nav .nav-link:hover {background:#e1e7cf0a;color:#fff0d4}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+ .mobile-nav {background:#f4ecd6eb}
+ .at-home .mobile-nav {background:#203b2ee8}
+}
+@media (max-width:360px) {
+ .unified-day .practice-actions {gap:12px}
+ .unified-day .hero .practice-actions > .button {min-width:132px;padding-inline:18px}
+ .unified-day .hero .manual-done {font-size:.75rem;max-width:120px}
+}
+@media (max-height:680px) and (max-width:700px) {.unified-day .practice-actions {margin-top:16px;min-height:50px}}
+.unified-day .day-stage > .page-heading h1 {font-size:clamp(1.75rem,6.8vw,2.55rem);line-height:1.12}
+.plan-page .activity-controls {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:96px}
+.plan-page .activity-controls .quiet {width:44px;height:44px;min-height:44px;padding:10px;flex-shrink:0}
+.plan-page .event-main {min-width:0}
+.plan-page .page-heading .muted {max-width:34ch;line-height:1.5}
+.habit-day.is-partial .habit-orb,.panorama-page .habit-day.is-partial .habit-orb {background:#7d91704d;border:1px dashed #dcc48a;box-shadow:none;color:#ead29c}
+
+.unified-day .hero .manual-done {text-decoration:underline;text-decoration-color:#e0e5d466;text-underline-offset:4px;text-decoration-thickness:1px}
+
+/* The plan keeps the landscape's soft waves while giving dates and actions a calm reading surface. */
+.plan-page {max-width:none;min-height:calc(100svh - 68px);background:linear-gradient(180deg,#f6ecd7f2 0%,#f6ecd7aa 38%,#e8e8d080 100%),url('./img/landscape-hills.svg') center bottom/cover no-repeat}
+.plan-page > .page-heading,.plan-page > .stack {max-width:850px;margin-inline:auto}
+.plan-page .page-heading {margin-bottom:20px}
+.plan-page .day-plan {border-bottom:1px solid #9fa8836b}
+.plan-page .day-plan .section-title {margin-bottom:20px}
+.plan-page .day-plan .event-line {display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:14px;row-gap:0;align-items:start;padding:22px 0}
+.plan-page .event-line .category {grid-column:1;grid-row:1;width:46px;height:46px;border-radius:50%;border:1px solid #aeb58b7a;box-shadow:inset 0 0 0 3px #fff9e963}
+.plan-page .event-line .category .icon {width:24px;height:24px;stroke-width:1.75}
+.plan-page .category.morning {background:#e8dfb9;color:#5b6940}
+.plan-page .category.strength {background:#dce1c4;color:#34513d}
+.plan-page .category.sport {background:#f0d7a4;color:#66502c}
+.plan-page .category.restore {background:#e4e6d5;color:#5f6e5c}
+.plan-page .event-main {grid-column:2;grid-row:1;padding-top:2px}
+.plan-page .event-main strong {font-size:1rem;line-height:1.3}
+.plan-page .event-main .meta {line-height:1.45}
+.plan-page .event-note {max-width:30ch;color:#4e604d}
+.plan-page .activity-controls,.plan-page .event-line > .tag {grid-column:2;grid-row:2;margin-top:12px}
+.plan-page .activity-controls {display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:12px;max-width:none}
+.plan-page .activity-controls .plan-start {min-height:42px;width:auto;padding:8px 18px;font-size:.88rem;background:linear-gradient(120deg,#f4dba9,#e7c182);color:#304635;border-color:#e8d19b;box-shadow:none}
+.plan-page .activity-controls .plan-start .icon {width:15px;height:15px}
+.plan-page .activity-controls .plan-mark {min-height:44px;padding:8px 0;font-size:.85rem;color:#405741;text-decoration:underline;text-decoration-color:#6679607d;text-underline-offset:4px}
+.plan-page .activity-controls .plan-override {font-size:.8rem;color:#596c58;text-decoration-color:#596c5880}
+.plan-page .activity-controls .quiet {width:44px;height:44px;min-height:44px;border-radius:50%;padding:10px;margin-left:auto;background:#f6efdbad}
+.plan-page .event-line > .tag {width:max-content;margin-top:10px}
+.plan-page .week {margin-bottom:8px}
+.unified-day.is-reflection .reflection-detail {font-size:1rem;color:#294737;margin:16px 0 0;max-width:24ch;font-weight:550}
+@media (max-width:360px) {
+ .plan-page {padding-inline:20px}
+ .plan-page .day-plan .event-line {column-gap:10px}
+ .plan-page .activity-controls {gap:8px}
+}

@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildPlan,startSession,advance,togglePause,addTime,catchUp} from '../app/dist/engine.mjs';
+import {sessionView,runner} from '../app/dist/session-view.mjs';
+import {DEFAULT_SETTINGS} from '../app/dist/program.mjs';
+import {freshDB,parseLocal} from '../app/dist/store.mjs';
+const settings=structuredClone(DEFAULT_SETTINGS);
+const make=()=>startSession('upper',buildPlan('upper',settings),'test','2026-12-08',1000);
+function at(kind){const s=make();s.cursor=s.phases.findIndex(p=>p.kind===kind);assert.ok(s.cursor>=0);s.deadline=16000;return s;}
+test('rest previews the next exercise without changing the current index',()=>{
+ const s=at('rest'),v=sessionView(s,1000);
+ assert.equal(v.title,'Отдых');assert.equal(v.item,s.items[v.phase.index]);
+ assert.equal(v.upcoming,s.items[v.phase.index+1]);assert.equal(v.left,15);
+ const html=runner(s,settings);
+ assert.ok(html.includes('runner-plate rest-scene'));assert.ok(!html.includes('Восстанови дыхание'));assert.ok(!html.includes('До конца отдыха'));assert.ok(html.includes('runner-next'));
+ assert.ok(html.includes('Начать упражнение'));assert.ok(html.includes('+15 сек. отдыха'));
+});
+test('between sets keeps the same exercise and previews the correct set',()=>{
+ const custom=structuredClone(settings);custom.overrides.push={sets:2};
+ const s=startSession('upper',buildPlan('upper',custom),'test','2026-12-08',1000);
+ s.cursor=s.phases.findIndex(p=>p.kind==='between');s.deadline=16000;
+ const v=sessionView(s,1000);assert.ok(v.rest);assert.equal(v.upcoming,v.item);assert.equal(v.nextWork.set,2);
+});
+test('pause freezes both clocks, added time survives resume',()=>{
+ const s=make();togglePause(s,2000);
+ const before=sessionView(s,2000),later=sessionView(s,50000);
+ assert.equal(before.left,later.left);assert.equal(before.remaining,later.remaining);assert.equal(later.title,before.title);assert.ok(later.paused);
+ addTime(s,15);assert.equal(sessionView(s,50000).remaining,before.remaining+15);
+ togglePause(s,50000);assert.equal(sessionView(s,50000).left,before.left+15);
+});
+test('bilateral side transition names the correct side',()=>{
+ const s=at('side'),v=sessionView(s,1000);
+ assert.equal(v.title,'Смени сторону');assert.equal(v.instruction,'Правая сторона');assert.equal(v.nextWork.side,'right');
+});
+test('background catch-up and completion preserve engine semantics',()=>{
+ const s=make();const total=s.phases.reduce((n,p)=>n+p.seconds,0);
+ assert.ok(catchUp(s,1000+total*1000));assert.equal(s.ended,1000+total*1000);
+ assert.equal(s.cursor,s.phases.length);
+});
+test('existing data migrates to music mode without losing history or session',()=>{
+ const db=freshDB();delete db.settings.music;db.settings.voice=true;db.session=make();
+ const updated=parseLocal(JSON.stringify(db));assert.equal(updated.settings.music,true);
+ assert.equal(updated.settings.voice,true);assert.deepEqual(updated.history,db.history);assert.deepEqual(updated.session,db.session);
+});
+test('all planned states render and transition without undefined data',()=>{
+ const s=make();let count=0;
+ while(s.ended===null){const v=sessionView(s,1000);const html=runner(s,settings);assert.ok(!html.includes('undefined'));assert.ok(v.remaining>=v.left);advance(s,1000);count++;}
+ assert.equal(count,s.phases.length);
+});
+
+test('rest pause retains the phase identity and describes the resume action',()=>{
+ const s=at('rest');togglePause(s,1000);const v=sessionView(s,1000);
+ assert.equal(v.title,'Отдых');assert.ok(v.paused);
+ const html=runner(s,settings);assert.ok(html.includes('Продолжить отдых'));assert.ok(html.includes('На паузе'));
+});

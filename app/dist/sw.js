@@ -1,0 +1,79 @@
+const SHELL = [
+  "./index.html",
+  "./style.css",
+  "./atmosphere.css",
+  "./img/landscape-hills.svg",
+  "./img/paper-grain.svg",
+  "./app.mjs",
+  "./program.mjs",
+  "./engine.mjs",
+  "./session-view.mjs",
+  "./audio.mjs",
+  "./habits.mjs",
+  "./planner.mjs",
+  "./ui.mjs",
+  "./store.mjs",
+  "./progress.mjs",
+  "./img/cover-lower.webp",
+  "./img/cover-upper.webp",
+  "./manifest.webmanifest",
+  "./apple-touch-icon-v2.png",
+  "./apple-touch-icon.png",
+  "./img/app-icon-v2-192.png",
+  "./img/app-icon-v2-512.png",
+  "./img/wellness-v1.webp",
+  "./img/hero.webp",
+  "./img/icon-192.png",
+  "./img/icon-512.png",
+  "./img/breathing.webp",
+  "./img/tilt-floor.webp",
+  "./img/tilt-wall.webp",
+  "./img/cat-cow.webp",
+  "./img/book.webp",
+  "./img/hip-flexor.webp",
+  "./img/quad.webp",
+  "./img/child.webp",
+  "./img/squat.webp",
+  "./img/bridge.webp",
+  "./img/hinge.webp",
+  "./img/knee.webp",
+  "./img/clam.webp",
+  "./img/abduction.webp",
+  "./img/extension.webp",
+  "./img/calf.webp",
+  "./img/balance.webp",
+  "./img/push.webp",
+  "./img/row.webp",
+  "./img/curl.webp",
+  "./img/dead-bug.webp",
+  "./img/bird-dog.webp",
+  "./img/side-plank.webp",
+  "./img/plank.webp"
+];
+const CACHE = 'vremya-shell-20261209-27';
+const indexURL = new URL('./index.html', self.location).href;
+const urls = new Set(SHELL.map(file=>new URL(file,self.location).href));
+self.addEventListener('install', event=>{
+  event.waitUntil((async ()=>{
+    const cache=await caches.open(CACHE);
+    await cache.addAll(SHELL.map(url=>new Request(url,{cache:'reload',redirect:'error'})));
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', event=>{
+  event.waitUntil((async ()=>{
+    for (const key of await caches.keys()) if (key.startsWith('vremya-shell-')&&key!==CACHE) await caches.delete(key);
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event=>{
+  const request=event.request;
+  if (request.method!=='GET'||new URL(request.url).origin!==self.location.origin) return;
+  if (request.mode==='navigate') {
+    event.respondWith((async ()=> (await caches.match(indexURL))||fetch(request))());
+    return;
+  }
+  if (urls.has(request.url)) {
+    event.respondWith((async ()=> (await caches.match(request))||fetch(request))());
+  }
+});
