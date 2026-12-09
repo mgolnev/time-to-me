@@ -492,3 +492,46 @@ body.at-home {background:#284333}
  .unified-day .is-rest .habit-orb .icon {width:20px;height:20px}
  .unified-day .day-footer {padding-inline:20px}
 }
+
+/* The home reflection celebrates the whole day, not its latest record. */
+.unified-day.is-reflection .program-card h2 {max-width:15ch}
+.unified-day.is-reflection .day-checklist {list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px;width:100%;max-width:32rem;color:#294737}
+.day-checklist li {display:flex;align-items:flex-start;gap:10px;font-size:1rem;line-height:1.35;font-weight:550}
+.day-checklist .icon {flex-shrink:0;width:22px;height:22px;margin-top:1px;border:1px solid #536e4859;border-radius:6px;padding:3px;background:#f4ecd74d}
+.day-checklist .day-partial .icon,.day-checklist .day-recovery .icon {border:0;background:transparent;padding:0}
+.day-checklist small {font-size:.8rem;font-weight:400}
+.day-checklist .day-partial small {display:block;margin-top:3px}
+.unified-day .reflection-bottom {width:100%;margin-top:auto;padding-top:50px}
+.unified-day .reflection-bottom .day-encouragement {color:#f5e8cb;font-size:.95rem;line-height:1.5;max-width:30ch;margin:0}
+.unified-day .reflection-bottom .day-reminder {display:flex;flex-direction:column;gap:3px;color:#eadbb8;border-top:1px solid #ede2bf40;padding-top:16px;margin:18px 0 0;font-size:.83rem;line-height:1.4}
+.unified-day .day-reminder strong {font-size:1rem;color:#f8ecd0;font-weight:550}
+.unified-day .day-save-error {color:#fff0d4;margin:16px 0 0}
+@media (max-width:360px) {
+ .unified-day.is-reflection .day-checklist {gap:10px;margin-top:16px}
+ .day-checklist li {font-size:.9rem}
+ .unified-day .reflection-bottom {padding-top:36px}
+}
+
+/* Tabs only replace a consistently sized practice area. The day overview stays. */
+.unified-day .practice-focus {display:grid;grid-template-rows:minmax(1.4em,auto) minmax(2.16em,auto) minmax(1.4em,auto) 54px;gap:12px;width:100%}
+.unified-day .practice-focus .hero-context {margin:0;min-height:2.8em}
+.unified-day .program-card .practice-focus .focus-title {font-family:var(--display);font-weight:400;font-size:clamp(2.1rem,9vw,3.8rem);line-height:1.08;min-height:2.16em;max-width:none;margin:0;color:#fff0d4}
+.unified-day .practice-focus .practice-duration {margin:0}
+.unified-day .practice-focus .practice-actions {margin:0}
+.unified-day .practice-complete {display:flex;align-items:center;gap:10px;font-size:.95rem;color:#efe5cb}
+.unified-day.is-reflection .reflection-copy {padding-top:calc(126px + env(safe-area-inset-top))}
+.unified-day.is-reflection .day-overview {width:100%;max-width:36rem}
+.unified-day.is-reflection .day-overview h2 {font-size:clamp(2.1rem,8vw,3.4rem);max-width:16ch;margin:0;line-height:1.08}
+.unified-day.is-reflection .day-overview .hero-context {margin-bottom:10px}
+.unified-day.is-reflection .day-checklist {gap:8px;margin-top:16px}
+.unified-day .reflection-bottom {padding-top:24px}
+.unified-day .day-focus {min-height:240px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+.unified-day.is-reflection .day-focus .hero-context {color:#efe4c8;font-size:.85rem}
+.unified-day.is-reflection .day-focus .focus-title {font-size:1.65rem;min-height:2.16em;max-width:none;color:#fff0d4}
+.unified-day.is-reflection .day-focus .practice-duration {font-size:.9rem;color:#efe4c8}
+.unified-day .day-focus .hero-actions .button {margin-top:0}
+.unified-day .day-focus .hero-actions {min-height:54px}
+@media (max-width:360px) {
+ .unified-day.is-reflection .reflection-copy {padding-top:116px}
+ .unified-day .practice-focus {gap:10px}
+}

@@ -113,46 +113,47 @@ export function habitView(history,today,{home=false}={}) {
   return '<section class="habit-section" aria-label="Накопленный прогресс"><div class="habit-heading"><div><h2>'+e(seconds>=60?duration(Math.floor(seconds/60)*60)+' для себя':count?workoutsText(count):'Начни с малого')+'</h2></div>'+(home?'':link('journal','История','text-button'))+'</div><div class="habit-chart" role="group" aria-label="Завершённые занятия за последние семь дней">'+chart+'</div></section>';
 }
 
-const personalTime=story=>story.seconds>=60?duration(Math.floor(story.seconds/60)*60)+' для себя':story.completed?'Ты сделал это.':'В своём темпе.';
+const personalTime=story=>story.seconds>0?(story.unknownTime?'Не меньше ':'')+duration(story.seconds>=60?Math.floor(story.seconds/60)*60:story.seconds):story.completed?'Ты сделал это.':'В своём темпе.';
 const nextDayLabel=(next,today)=>next.date===shift(today,1)?'Завтра':dateText(next.date);
 const nextWhen=(next,today)=>nextDayLabel(next,today)+(next.time?' в '+Number(next.time.split(':')[0])+':'+next.time.split(':')[1]:'');
-function nextStepAction(db,today,style='button practice-secondary') {
+function isDayReflection(db,today,story) {
+  return !db.session&&(story.reflection||todayPractice(db,today).source==='recovery');
+}
+function dayReflection(db,today,story,saved,selectedProgram) {
+  const recovery=!story.rows.length;
   const next=todayPractice(db,today);
-  if(next.source==='planned') return action('select-program','Далее · '+programName(next.type),{style,value:next.type});
   const future=nextPractice(db,today);
-  return action('open-day',nextWhen(future,today)+' · '+programName(future.type),{style,value:JSON.stringify(future)});
+  const checklist=recovery?'<li class="day-recovery">'+icon('relax')+'<span>Отдых и восстановление</span></li>':story.activities.map(item=>
+    '<li'+(item.partial?' class="day-partial"':'')+'>'+icon(item.partial?'clock':'check')+'<span>'+e(programName(item.type))+(item.count>1?' <small>× '+item.count+'</small>':'')+(item.partial?'<small>Часть занятия</small>':'')+'</span></li>').join('');
+  const caption=recovery?'Сегодня — восстановление':story.seconds>0?'Сегодня ты уделил себе':'Сегодня ты выбрал время для себя';
+  const headline=recovery?'Можно выдохнуть.':personalTime(story);
+  const encouragement=recovery?'Отдых тоже помогает двигаться дальше.':story.completed?'Хорошая работа. Каждое занятие — забота о себе.':'Ты уже начал. Продолжай в своём темпе.';
+  return '<div class="hero-inner reflection-copy"><div class="day-overview"><p class="hero-context">'+e(caption)+'</p><h2>'+e(headline)+'</h2>'+
+    '<ul class="day-checklist" aria-label="'+(recovery?'Восстановление по плану':'Твои занятия сегодня')+'">'+checklist+'</ul></div>'+
+    '<div class="reflection-bottom"><div class="day-focus">'+(selectedProgram?practiceFocus(db,today,selectedProgram,'h3'):'<p class="day-encouragement">'+e(encouragement)+'</p>')+
+    (!saved?'<p class="day-save-error" role="alert">Не удалось сохранить данные.</p>'+link('settings','Скачать копию','button'):
+      !selectedProgram&&next.source==='planned'?'<div class="hero-actions">'+action('select-program','По плану · '+programName(next.type),{style:'button practice-secondary',value:next.type})+'</div>':'')+
+    '</div><p class="day-reminder"><span>'+e(nextWhen(future,today))+'</span><strong>'+e(programName(future.type))+'</strong></p></div></div>';
 }
 export function practiceContent(db,today,selectedProgram=null,saved=true) {
   const story=dayStory(db,today);
-  const completedRow=selectedProgram?db.history.find(row=>row.date===today&&row.type===selectedProgram&&!isPartial(row)):story.latest;
-  const reflection=!!completedRow&&!db.session&&(!selectedProgram?story.reflection:!isPartial(completedRow));
-  if(reflection) {
-    const partial=isPartial(completedRow);
-    const state=partial?'Часть занятия · '+programName(completedRow.type):programName(completedRow.type)+' · завершено';
-    const morningDone=completedRow.type==='morning'&&!partial;
-    const headline=morningDone?'Ты сделал это.':personalTime(story);
-    const actual=completedRow.seconds??(completedRow.minutes||0)*60;
-    return '<div class="hero-inner reflection-copy"><p class="hero-context">'+e(state)+'</p><h2>'+e(headline)+'</h2>'+
-      (morningDone?'<p class="reflection-detail">'+e(actual>=60?duration(actual)+' для себя':'Ты выделил время для себя')+'</p>':'')+
-      '<p class="day-save-status" role="status">'+e(saved?'Сохранено в истории.': 'Не удалось сохранить данные.')+'</p><div class="hero-actions">'+
-      (saved?nextStepAction(db,today):link('settings','Скачать копию','button'))+'</div></div>';
-  }
+  if(isDayReflection(db,today,story)) return dayReflection(db,today,story,saved,selectedProgram);
+  return '<div class="hero-inner">'+practiceFocus(db,today,selectedProgram||todayPractice(db,today).type)+'</div>';
+}
+function practiceFocus(db,today,id,tag='h2') {
   const recommendation=todayPractice(db,today);
-  if(selectedProgram===null&&recommendation.source==='recovery') return '<div class="hero-inner"><p class="hero-context">Сегодня без силовой нагрузки</p><h2>Восстановление</h2><p class="practice-duration">Продолжим по плану в другой день.</p><div class="practice-actions">'+action('open-day','Посмотреть план',{style:'button practice-secondary',value:JSON.stringify({date:today})})+'</div></div>';
-  const id=selectedProgram||recommendation.type;
   const plan=buildPlan(id,db.settings);
   const done=sessionDone(db,id,today);
   const running=db.session?.id===id;
-  const context=running?'Занятие ждёт тебя':!done&&strength(id)&&dayPlan(db,today,today).some(row=>row.guidance||['rest','recovery'].includes(row.type))?'Сегодня — день восстановления':id===recommendation.type&&['planned','routine'].includes(recommendation.source)?'Сегодня по плану':done?'Сегодня уже выполнено':'Время для себя';
-  return '<div class="hero-inner"><p class="hero-context">'+e(context)+'</p><h2>'+e(programName(id))+'</h2><p class="practice-duration">'+e(duration(plan.seconds))+'</p>'+
-    '<div class="practice-actions">'+action(running?'resume':'start',running?'Продолжить':done?'Повторить':'Начать',{
-      style:'button '+(running?'practice-secondary':done?'practice-tertiary':'practice-primary'),glyph:'play',value:id,attrs:plan.items.length||running?'':'disabled'
-    })+(!done&&!running?action('manual-complete','Отметить без таймера',{style:'text-button manual-done',value:id,attrs:'aria-label="Отметить занятие выполненным без таймера"'}):'')+'</div></div>';
-
+  const context=running?'Занятие ждёт тебя':done?'Сегодня выполнено':strength(id)&&dayPlan(db,today,today).some(row=>row.guidance||['rest','recovery'].includes(row.type))?'Сегодня — день восстановления':id===recommendation.type&&['planned','routine'].includes(recommendation.source)?'Сегодня по плану':'Время для себя';
+  return '<div class="practice-focus"><p class="hero-context">'+e(context)+'</p><'+tag+' class="focus-title">'+e(programName(id))+'</'+tag+'><p class="practice-duration">'+e(done?'Можно восстанавливаться.':duration(plan.seconds))+'</p>'+
+    '<div class="practice-actions">'+(done&&!running?'<span class="practice-complete">'+icon('check')+'Хорошая работа</span>':action(running?'resume':'start',running?'Продолжить':'Начать',{
+      style:'button '+(running?'practice-secondary':'practice-primary'),glyph:'play',value:id,attrs:plan.items.length||running?'':'disabled'
+    })+(!running?action('manual-complete','Отметить без таймера',{style:'text-button manual-done',value:id,attrs:'aria-label="Отметить занятие выполненным без таймера"'}):''))+'</div></div>';
 }
 export function todayView(db,today,selectedProgram=null,saved=true) {
   const story=dayStory(db,today);
-  const reflection=!db.session&&(selectedProgram?sessionDone(db,selectedProgram,today):story.reflection);
+  const reflection=isDayReflection(db,today,story);
   const effective=selectedProgram||todayPractice(db,today).type;
   const next=nextPractice(db,today);
   return '<div class="day-page panorama-page unified-day'+(reflection?' is-reflection':'')+'"><section class="day-stage">'+heading(dateText(today,{weekday:'long'}).replace(/^./,letter=>letter.toLocaleUpperCase('ru')),dateText(today,{day:'numeric',month:'long'}))+
