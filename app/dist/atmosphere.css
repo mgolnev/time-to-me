@@ -497,8 +497,6 @@ body.at-home {background:#284333}
 .unified-day.is-reflection .program-card h2 {max-width:15ch}
 .unified-day.is-reflection .day-checklist {list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px;width:100%;max-width:32rem;color:#294737}
 .day-checklist li {display:flex;align-items:flex-start;gap:10px;font-size:1rem;line-height:1.35;font-weight:550}
-.day-checklist .icon {flex-shrink:0;width:22px;height:22px;margin-top:1px;border:1px solid #536e4859;border-radius:6px;padding:3px;background:#f4ecd74d}
-.day-checklist .day-partial .icon,.day-checklist .day-recovery .icon {border:0;background:transparent;padding:0}
 .day-checklist small {font-size:.8rem;font-weight:400}
 .day-checklist .day-partial small {display:block;margin-top:3px}
 .unified-day .reflection-bottom {width:100%;margin-top:auto;padding-top:50px}
@@ -534,4 +532,24 @@ body.at-home {background:#284333}
 @media (max-width:360px) {
  .unified-day.is-reflection .reflection-copy {padding-top:116px}
  .unified-day .practice-focus {gap:10px}
+}
+
+/* Small illustrated keepsakes, with the same warm light as the panorama. */
+.unified-day.is-reflection .day-overview h2 {font-size:clamp(1.7rem,6.5vw,2.5rem);line-height:1.2;max-width:23ch;text-wrap:pretty}
+.unified-day.is-reflection .day-checklist {gap:14px;margin-top:24px}
+.day-checklist li {align-items:center;gap:16px;min-height:56px;font-weight:500;letter-spacing:-.015em}
+.activity-seal {position:relative;display:grid;place-items:center;flex:0 0 56px;width:56px;height:56px;isolation:isolate;border:1px solid #a48d5480;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fff5d9,#e8d7a7 65%,#c9b078);box-shadow:inset 0 0 0 3px #fdf2d866,0 3px 8px #344c2c14}
+.activity-seal::before {content:"";position:absolute;inset:5px;border:1px solid #a08a5240;border-radius:50%;pointer-events:none}
+.activity-seal.seal-strength {background:radial-gradient(circle at 30% 20%,#f2efd8,#c8d0ab 70%,#9eac82);border-color:#7c946b80}
+.activity-seal.seal-court {background:radial-gradient(circle at 30% 20%,#f5efcc,#d1d6ae 70%,#adb780);border-color:#8c9a6380}
+.activity-seal.seal-restore {background:radial-gradient(circle at 30% 20%,#f4f0dc,#d0d9bd 70%,#a7ba94);border-color:#8b9b7580}
+.activity-art {display:block;width:52px;height:52px}
+.seal-status {position:absolute;right:-2px;bottom:-1px;display:grid;place-items:center;width:18px;height:18px;background:#f6e5bb;border:1px solid #a28a5680;border-radius:50%;color:#385c3e;box-shadow:0 1px 3px #29473718}
+.seal-status .icon {display:block;width:12px;height:12px;margin:0;padding:0;border:0;background:none;stroke-width:2}
+.day-partial .seal-status {background:#e5e9d8;border-color:#94a17b}
+.day-recovery .seal-status {display:none}
+@media (max-width:360px) {
+ .day-checklist li {gap:12px;font-size:.95rem;min-height:48px}
+ .activity-seal {flex-basis:48px;width:48px;height:48px}
+ .activity-art {width:44px;height:44px}
 }

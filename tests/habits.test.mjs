@@ -49,7 +49,7 @@ test('home has one continuous scene and no horizontal carousel',()=>{
 test('today reflects the actual day, including partial time without calling it complete',()=>{
  const db=freshDB();db.history=[{id:'b',date:'2026-12-08',type:'upper',seconds:60,stopped:true,time:'18:00'},{id:'a',date:'2026-12-08',type:'morning',seconds:120},{id:'old',date:'2026-12-07',type:'upper',seconds:900}];
  const story=dayStory(db,'2026-12-08');assert.equal(story.seconds,180);assert.equal(story.completed,1);assert.ok(story.reflection);
- const html=todayView(db,'2026-12-08');assert.ok(html.includes('is-reflection'));assert.ok(html.includes('<h2>3 мин</h2>'));assert.ok(html.includes('Часть занятия'));assert.ok(!html.includes('summary-done'));
+ const html=todayView(db,'2026-12-08');assert.ok(html.includes('is-reflection'));assert.ok(html.includes('<h2>Сегодня ты уделил себе 3 мин</h2>'));assert.ok(html.includes('Часть занятия'));assert.ok(!html.includes('summary-done'));
  assert.ok(!todayView(db,'2026-12-09').includes('is-reflection'));
 });
 test('choosing another practice keeps the day overview while offering a start',()=>{
@@ -60,7 +60,7 @@ test('choosing another practice keeps the day overview while offering a start',(
 });
 test('a paused session wins over the reflection and unknown duration is not invented',()=>{
  const db=freshDB();db.history=[{id:'a',date:'2026-12-08',type:'morning'}];
- assert.ok(practiceContent(db,'2026-12-08').includes('Ты сделал это.'));
+ assert.ok(practiceContent(db,'2026-12-08').includes('Сегодня ты выбрал время для себя.'));
  const completed=todayView(db,'2026-12-08','morning');
  assert.ok(completed.includes('is-reflection'));
  assert.ok(!completed.includes('data-action="start"'));
@@ -88,7 +88,7 @@ test('the daily story includes every recorded activity and only today’s actual
  const story=dayStory(db,'2026-12-09');assert.equal(story.seconds,3600);assert.equal(story.completed,4);
  assert.deepEqual(story.activities.map(x=>x.type),['recovery','game','morning','upper']);
  const html=practiceContent(db,'2026-12-09');
- assert.ok(html.includes('Сегодня ты уделил себе'));assert.ok(html.includes('<h2>60 мин</h2>'));
+ assert.ok(html.includes('Сегодня ты уделил себе'));assert.ok(html.includes('<h2>Сегодня ты уделил себе 60 мин</h2>'));
  for(const name of ['Зарядка','Верх тела и пресс','Самостоятельная игра','Восстановление']) assert.ok(html.includes('<span>'+name+'</span>'));
  assert.ok(!html.includes('data-action="open-day"'));assert.ok(html.includes('day-reminder'));
 });
@@ -104,7 +104,7 @@ test('unknown time stays unknown, and repeats do not hide completed activities',
  const db=freshDB();db.history=[{date:'2026-12-09',type:'morning'},{date:'2026-12-09',type:'morning',seconds:600},{date:'2026-12-09',type:'upper',seconds:120,stopped:true}];
  const story=dayStory(db,'2026-12-09');assert.equal(story.seconds,720);assert.ok(story.unknownTime);assert.equal(story.completed,2);
  assert.equal(story.activities.find(x=>x.type==='morning').count,2);
- const html=practiceContent(db,'2026-12-09');assert.ok(html.includes('Не меньше 12 мин'));assert.ok(html.includes('× 2'));assert.ok(html.includes('Часть занятия'));
+ const html=practiceContent(db,'2026-12-09');assert.ok(html.includes('Сегодня ты уделил себе не меньше 12 мин'));assert.ok(html.includes('× 2'));assert.ok(html.includes('Часть занятия'));
 });
 test('rest encouragement follows the plan without inventing a completed workout',()=>{
  const db=freshDB();db.history=[];db.events=[{date:'2026-12-09',type:'rest'}];

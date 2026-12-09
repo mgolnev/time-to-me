@@ -113,22 +113,31 @@ export function habitView(history,today,{home=false}={}) {
   return '<section class="habit-section" aria-label="Накопленный прогресс"><div class="habit-heading"><div><h2>'+e(seconds>=60?duration(Math.floor(seconds/60)*60)+' для себя':count?workoutsText(count):'Начни с малого')+'</h2></div>'+(home?'':link('journal','История','text-button'))+'</div><div class="habit-chart" role="group" aria-label="Завершённые занятия за последние семь дней">'+chart+'</div></section>';
 }
 
-const personalTime=story=>story.seconds>0?(story.unknownTime?'Не меньше ':'')+duration(story.seconds>=60?Math.floor(story.seconds/60)*60:story.seconds):story.completed?'Ты сделал это.':'В своём темпе.';
+const personalTime=story=>story.seconds>0?(story.unknownTime?'не меньше ':'')+duration(story.seconds>=60?Math.floor(story.seconds/60)*60:story.seconds):story.completed?'Ты сделал это.':'В своём темпе.';
 const nextDayLabel=(next,today)=>next.date===shift(today,1)?'Завтра':dateText(next.date);
 const nextWhen=(next,today)=>nextDayLabel(next,today)+(next.time?' в '+Number(next.time.split(':')[0])+':'+next.time.split(':')[1]:'');
 function isDayReflection(db,today,story) {
   return !db.session&&(story.reflection||todayPractice(db,today).source==='recovery');
 }
+function activitySeal(type,partial=false) {
+  const theme=type==='morning'?'sunrise':strength(type)?'strength':PADEL.includes(type)?'court':'restore';
+  const art={
+    sunrise:'<circle cx="33" cy="27" r="10" fill="#d5a856" stroke="#9c793a"/><path d="M33 10v3m0 28v3M16 27h3m28 0h3M21 15l3 3m18 18 3 3M21 39l3-3m18-18 3-3" stroke="#aa8749"/><path d="M10 44c10-8 17-8 25-2 7-5 13-4 19 1v10H10Z" fill="#9aa67c" stroke="none"/><path d="M11 49c12-6 28-5 42 0" stroke="#536c4d"/>',
+    strength:'<circle cx="32" cy="30" r="20" fill="#c0c9a1" stroke="none"/><path d="M24 28v-6a8 8 0 0 1 16 0v6h-5v-6a3 3 0 0 0-6 0v6Z" fill="#68835e"/><path d="M20 39c0-9 5-15 12-15s12 6 12 15c0 8-5 12-12 12s-12-4-12-12Z" fill="#617b56" stroke="#405c43"/><path d="M25 35c1-3 3-5 6-5" stroke="#e9e9c9" stroke-width="2.5"/><path d="M17 51h30" stroke="#8e9b71"/>',
+    court:'<circle cx="32" cy="30" r="20" fill="#ccd0a4" stroke="none"/><g transform="rotate(32 32 31)"><ellipse cx="33" cy="25" rx="10" ry="14" fill="#f2e7c2" stroke="#536c4d" stroke-width="2.5"/><path d="M28 15v20m5-23v26m5-23v20M24 20h18m-19 6h20m-18 6h16" stroke="#a2ad80" stroke-width="1"/><path d="M30 39v13h6V39" fill="#a17d43" stroke="#7c663e"/></g><circle cx="16" cy="43" r="5" fill="#c9ab61" stroke="#8a854d"/>',
+    restore:'<path d="M13 44c9-8 28-8 39 0" fill="#cad2b4" stroke="none"/><path d="M32 43V26m0 10C18 36 16 25 17 20c10-1 16 5 15 16Z" fill="#83996b" stroke="#536c4d"/><path d="M32 30c-1-12 7-17 16-17 1 9-4 17-16 17Z" fill="#a7b383" stroke="#61774e"/><path d="m32 30 10-10M12 47c12-4 28-4 40 0m-34 5c9-2 18-2 28 0" stroke="#7c9164"/>'
+  };
+  return '<span class="activity-seal seal-'+theme+'" aria-hidden="true"><svg class="activity-art" viewBox="0 0 64 64" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+art[theme]+'</svg><span class="seal-status">'+icon(partial?'clock':'check')+'</span></span>';
+}
 function dayReflection(db,today,story,saved,selectedProgram) {
   const recovery=!story.rows.length;
   const next=todayPractice(db,today);
   const future=nextPractice(db,today);
-  const checklist=recovery?'<li class="day-recovery">'+icon('relax')+'<span>Отдых и восстановление</span></li>':story.activities.map(item=>
-    '<li'+(item.partial?' class="day-partial"':'')+'>'+icon(item.partial?'clock':'check')+'<span>'+e(programName(item.type))+(item.count>1?' <small>× '+item.count+'</small>':'')+(item.partial?'<small>Часть занятия</small>':'')+'</span></li>').join('');
-  const caption=recovery?'Сегодня — восстановление':story.seconds>0?'Сегодня ты уделил себе':'Сегодня ты выбрал время для себя';
-  const headline=recovery?'Можно выдохнуть.':personalTime(story);
+  const checklist=recovery?'<li class="day-recovery">'+activitySeal('recovery')+'<span>Отдых и восстановление</span></li>':story.activities.map(item=>
+    '<li'+(item.partial?' class="day-partial"':'')+'>'+activitySeal(item.type,item.partial)+'<span>'+e(programName(item.type))+(item.count>1?' <small>× '+item.count+'</small>':'')+(item.partial?'<small>Часть занятия</small>':'')+'</span></li>').join('');
+  const headline=recovery?'Сегодня — восстановление.':story.seconds>0?'Сегодня ты уделил себе '+personalTime(story):'Сегодня ты выбрал время для себя.';
   const encouragement=recovery?'Отдых тоже помогает двигаться дальше.':story.completed?'Хорошая работа. Каждое занятие — забота о себе.':'Ты уже начал. Продолжай в своём темпе.';
-  return '<div class="hero-inner reflection-copy"><div class="day-overview"><p class="hero-context">'+e(caption)+'</p><h2>'+e(headline)+'</h2>'+
+  return '<div class="hero-inner reflection-copy"><div class="day-overview"><h2>'+e(headline)+'</h2>'+
     '<ul class="day-checklist" aria-label="'+(recovery?'Восстановление по плану':'Твои занятия сегодня')+'">'+checklist+'</ul></div>'+
     '<div class="reflection-bottom"><div class="day-focus">'+(selectedProgram?practiceFocus(db,today,selectedProgram,'h3'):'<p class="day-encouragement">'+e(encouragement)+'</p>')+
     (!saved?'<p class="day-save-error" role="alert">Не удалось сохранить данные.</p>'+link('settings','Скачать копию','button'):
