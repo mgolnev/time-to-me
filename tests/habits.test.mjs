@@ -11,6 +11,16 @@ test('empty chart does not invent activity',()=>{
  const days=habitDays([],'2026-12-08');assert.ok(days.every(d=>d.count===0));
  assert.ok(habitView([],'2026-12-08').includes('Начни с малого'));
 });
+test('home week sums real effort per day without inventing time for manual marks',()=>{
+ const history=[{date:'2026-12-08',type:'morning',seconds:120},{date:'2026-12-08',type:'upper',seconds:180,stopped:true},{date:'2026-12-08',type:'massage',minutes:60},{date:'2026-12-07',type:'lower'}];
+ const days=habitDays(history,'2026-12-09');
+ assert.equal(days.find(d=>d.date==='2026-12-08').seconds,300);
+ assert.equal(days.find(d=>d.date==='2026-12-07').seconds,0);
+ const home=habitView(history,'2026-12-09',{home:true});
+ assert.ok(home.includes('<strong>5</strong><small>мин</small>'));
+ assert.ok(!home.includes('href="#journal"'));
+ assert.ok(habitView(history,'2026-12-09').includes('href="#journal"'));
+});
 test('next step uses a future planned practice or tomorrow morning, never an immediate repeat',()=>{
  const db=freshDB();db.events=[{date:'2026-12-08',type:'upper'},{date:'2026-12-10',type:'lower',time:'12:00'}];
  assert.equal(nextPractice(db,'2026-12-08').date,'2026-12-09');db.events=[];assert.equal(nextPractice(db,'2026-12-08').date,'2026-12-09');

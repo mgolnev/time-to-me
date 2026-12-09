@@ -459,3 +459,20 @@ body.at-home {background:#284333}
  .plan-page .day-plan .event-line {column-gap:10px}
  .plan-page .activity-controls {gap:8px}
 }
+
+/* A week of movement and quiet days, with secondary controls at the end. */
+.unified-day .habit-orb {position:relative}
+.unified-day .is-rest .habit-orb {background:#49634a4d;border-color:#a6b69b4d;box-shadow:none;color:#c7d4be}
+.unified-day .is-rest .habit-orb .icon {width:23px;height:23px;filter:none}
+.unified-day .habit-minutes {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1}
+.unified-day .habit-minutes strong {font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.unified-day .habit-minutes small {font-size:8px;line-height:1.2;margin-top:2px;letter-spacing:0;font-weight:550}
+.unified-day .day-footer {max-width:848px;margin-inline:auto;padding:12px 24px 24px;display:flex;justify-content:flex-end}
+.unified-day .day-footer .text-button {min-height:44px;font-size:.85rem;font-weight:450;color:#c3cebb;padding:10px 0}
+.unified-day .day-footer .text-button:hover {color:#fff0d4}
+@media (max-width:360px) {
+ .unified-day .habit-minutes strong {font-size:13px}
+ .unified-day .habit-minutes small {font-size:7px;margin-top:1px}
+ .unified-day .is-rest .habit-orb .icon {width:20px;height:20px}
+ .unified-day .day-footer {padding-inline:20px}
+}

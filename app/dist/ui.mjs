@@ -29,6 +29,7 @@ const paths = {
  racket:'<ellipse cx="14.5" cy="9" rx="5.6" ry="7" transform="rotate(39 14.5 9)"/><path d="m10 14-6 7m9-14h.01m3 1h.01m-4 3h.01m3 1h.01"/>',
  dumbbell:'<path d="M3 9v6m3-8v10m3-6h6m0 2H9m6-6v10m3-8v6m3-5v4M6 9h3m6 0h3m-12 6h3m6 0h3"/>',
  stretch:'<circle cx="12" cy="4" r="1.6"/><path d="M12 7v5m0 0-5 4-4 1m9-5 5 4 4 1M9 10 5 8M15 10l4-2M9 18l-3 3m9-3 3 3"/>',
+ relax:'<circle cx="12" cy="5" r="2"/><path d="M9 10c0-2 6-2 6 0l1 4 4 1M9 10l-1 4-4 1m5 0-5 3c-2 2 2 3 8 1 6 2 10 1 8-1l-5-3m-6 0 3 3 3-3"/>',
  heart:'<path d="M20.8 8.6c0 3.3-4.9 7.8-8.8 10.4C8.1 16.4 3.2 11.9 3.2 8.6a4.6 4.6 0 0 1 8.8-1.9 4.6 4.6 0 0 1 8.8 1.9Z"/>',
  sound:'<path d="M4 10h4l5-4v12l-5-4H4zM16 9a5 5 0 0 1 0 6m2-8a8 8 0 0 1 0 10"/>',
  mute:'<path d="M4 10h4l5-4v12l-5-4H4zm13 0 4 4m0-4-4 4"/>'
@@ -98,14 +99,17 @@ function levelMeter(score,compact=false) {
     '<progress aria-label="Активные дни до следующего уровня" value="'+Math.min(score.activeDays,end)+'" max="'+end+'"></progress>'+
     '<p class="meta">'+e(remaining)+'</p></section>';
 }
-export function habitView(history,today) {
+export function habitView(history,today,{home=false}={}) {
   const days=habitDays(history,today);
   const {count,seconds}=lifetimeTotals(history,today);
   const chart=days.map(day=>{
-    const label=dateText(day.date,{day:'numeric',month:'long'})+': '+(day.count?workoutsText(day.count):day.partial?'Часть занятия':'Без занятий');
-    return '<div class="habit-day'+(day.count||day.partial?' has-practice':'')+(!day.count&&day.partial?' is-partial':'')+(day.date===today?' is-today':'')+'" aria-label="'+e(label)+'"'+(day.date===today?' aria-current="date"':'')+'><span class="habit-orb" aria-hidden="true">'+(day.count?icon('check'):day.partial?icon('activity'):'')+'</span><span>'+dateText(day.date,{weekday:'short'})+'</span><span class="habit-date">'+dateText(day.date,{day:'numeric'})+'</span></div>';
+    const active=day.count||day.partial;
+    const minutes=day.seconds>=60?String(Math.floor(day.seconds/60)):'<1';
+    const label=dateText(day.date,{day:'numeric',month:'long'})+': '+(day.count?workoutsText(day.count):day.partial?'Часть занятия':'Без занятий')+(home&&day.seconds>0?' · '+duration(day.seconds):'');
+    const content=home?(day.seconds>0?'<span class="habit-minutes"><strong>'+e(minutes)+'</strong><small>мин</small></span>':active?icon(day.count?'check':'activity'):icon('relax')):(day.count?icon('check'):day.partial?icon('activity'):'');
+    return '<div class="habit-day'+(active?' has-practice':' is-rest')+(!day.count&&day.partial?' is-partial':'')+(day.date===today?' is-today':'')+'" aria-label="'+e(label)+'"'+(day.date===today?' aria-current="date"':'')+'><span class="habit-orb" aria-hidden="true">'+content+'</span><span>'+dateText(day.date,{weekday:'short'})+'</span><span class="habit-date">'+dateText(day.date,{day:'numeric'})+'</span></div>';
   }).join('');
-  return '<section class="habit-section" aria-label="Накопленный прогресс"><div class="habit-heading"><div><h2>'+e(seconds>=60?duration(Math.floor(seconds/60)*60)+' для себя':count?workoutsText(count):'Начни с малого')+'</h2></div>'+link('journal','История','text-button')+'</div><div class="habit-chart" role="group" aria-label="Завершённые занятия за последние семь дней">'+chart+'</div></section>';
+  return '<section class="habit-section" aria-label="Накопленный прогресс"><div class="habit-heading"><div><h2>'+e(seconds>=60?duration(Math.floor(seconds/60)*60)+' для себя':count?workoutsText(count):'Начни с малого')+'</h2></div>'+(home?'':link('journal','История','text-button'))+'</div><div class="habit-chart" role="group" aria-label="Завершённые занятия за последние семь дней">'+chart+'</div></section>';
 }
 
 const personalTime=story=>story.seconds>=60?duration(Math.floor(story.seconds/60)*60)+' для себя':story.completed?'Ты сделал это.':'В своём темпе.';
@@ -150,13 +154,13 @@ export function todayView(db,today,selectedProgram=null,saved=true) {
   const reflection=!db.session&&(selectedProgram?sessionDone(db,selectedProgram,today):story.reflection);
   const effective=selectedProgram||todayPractice(db,today).type;
   const next=nextPractice(db,today);
-  return '<div class="day-page panorama-page unified-day'+(reflection?' is-reflection':'')+'"><section class="day-stage">'+heading(dateText(today,{weekday:'long'}).replace(/^./,letter=>letter.toLocaleUpperCase('ru')),dateText(today,{day:'numeric',month:'long'}),
-    link('settings','Настройки','text-button page-settings'))+
+  return '<div class="day-page panorama-page unified-day'+(reflection?' is-reflection':'')+'"><section class="day-stage">'+heading(dateText(today,{weekday:'long'}).replace(/^./,letter=>letter.toLocaleUpperCase('ru')),dateText(today,{day:'numeric',month:'long'}))+
     '<article class="hero program-card practice-scene" id="program-current" aria-live="polite">'+practiceContent(db,today,selectedProgram,saved)+'</article>'+
     '<div class="program-picker" role="group" aria-label="Выбрать занятие">'+PROGRAMS.map(program=>
       action('select-program',program.id==='upper'?'Верх тела':programName(program.id),{value:program.id,attrs:'aria-controls="program-current" aria-pressed="'+(program.id===effective&&(selectedProgram!==null||!reflection))+'"'})).join('')+'</div></section>'+
-    habitView(db.history,today)+
-    (!reflection?'<section class="day-next"><p class="eyebrow">'+e(nextWhen(next,today))+'</p><h2>'+e(programName(next.type))+'</h2>'+action('open-day','Открыть этот день',{style:'text-button',value:JSON.stringify(next)})+'</section>':'')+'</div>';
+    habitView(db.history,today,{home:true})+
+    (!reflection?'<section class="day-next"><p class="eyebrow">'+e(nextWhen(next,today))+'</p><h2>'+e(programName(next.type))+'</h2></section>':'')+
+    '<footer class="day-footer">'+link('settings','Настройки','text-button')+'</footer></div>';
 }
 export function libraryCards(query='',group='all') {
   const q = query.trim().toLocaleLowerCase('ru');

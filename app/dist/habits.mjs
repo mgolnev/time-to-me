@@ -6,7 +6,8 @@ export function habitDays(history,today) {
   return Array.from({length:7},(_,i)=>{
     const date=shift(today,i-6);
     const rows=history.filter(row=>row.date===date&&isTraining(row)&&occurred(row));
-    return {date,count:rows.filter(row=>!isPartial(row)).length,partial:rows.filter(isPartial).length};
+    return {date,count:rows.filter(row=>!isPartial(row)).length,partial:rows.filter(isPartial).length,
+      seconds:rows.reduce((total,row)=>total+(row.seconds??(row.minutes||0)*60),0)};
   });
 }
 export const nextPractice=followingPractice;
