@@ -1,4 +1,4 @@
-import {validKey} from './cloud-store.mjs';
+import {validKey,SHARED_JOURNAL_KEY} from './cloud-store.mjs';
 const json=(res,status,value)=>{
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});
   res.end(JSON.stringify(value));
@@ -24,17 +24,25 @@ export function cloudAPI(store) {
   let creations=[];
   return async(req,res)=>{
     const url=new URL(req.url,'http://localhost');const path=url.pathname;
-    if(path!=='/api/journal') return json(res,404,{error:'Не найдено.'});
+    const shared=path==='/api/shared-journal',importing=path==='/api/shared-journal/import';
+    if(path!=='/api/journal'&&!shared&&!importing) return json(res,404,{error:'Не найдено.'});
     const origin=req.headers.origin;
     if(origin) {
       try {if(new URL(origin).host!==req.headers.host) return json(res,403,{error:'Другой источник.'});}
       catch {return json(res,403,{error:'Неверный источник.'});}
     }
-    const key=req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
+    const key=shared?SHARED_JOURNAL_KEY:req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
     if(!validKey(key)) return json(res,401,{error:'Нужна личная ссылка журнала.'});
     try {
+      if(importing) {
+        if(req.method!=='POST') {res.setHeader('Allow','POST');return json(res,405,{error:'Метод не поддерживается.'});}
+        await body(req);
+        const result=store.importShared(key);
+        return json(res,result?200:404,result||{error:'Журнал не найден.'});
+      }
+      if(shared)store.createProfile(key);
       if(req.method==='GET') {
-        const incremental=url.searchParams.has('since');
+        const incremental=shared||url.searchParams.has('since');
         const result=incremental?store.changes(key,Number(url.searchParams.get('since'))):store.read(key);
         if(!result) return json(res,404,{error:'Журнал не найден.'});
         res.setHeader('ETag','"'+result.revision+'"');
@@ -43,6 +51,7 @@ export function cloudAPI(store) {
       }
       if(req.method==='POST') {
         const input=await body(req);
+        if(shared&&input.protocol!==2)return json(res,400,{error:'Неверная версия журнала.'});
         const existing=store.exists(key);
         if(existing) return json(res,200,input.protocol===2?store.createProfile(key):store.read(key));
         const now=Date.now();creations=creations.filter(time=>now-time<3600000);
@@ -53,6 +62,7 @@ export function cloudAPI(store) {
       if(req.method==='PUT') {
         if(!store.exists(key)) return json(res,404,{error:'Журнал не найден.'});
         const input=await body(req);
+        if(shared&&input.protocol!==2)return json(res,400,{error:'Неверная версия журнала.'});
         const result=input.protocol===2?store.write(key,input):store.merge(key,input.base,input.draft);
         return json(res,200,result);
       }

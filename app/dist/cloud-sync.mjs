@@ -2,19 +2,27 @@ import {normalizeBackup,uid} from './store.mjs';
 import {changeBatch,emptyJournal,makeChanges,applyChanges,reconcile} from './sync-model.mjs';
 import {journalCache} from './journal-cache.mjs';
 export const CLOUD_KEY='vremya-cloud-v1';
+export const SHARED_KEY='vremya-shared-v1';
 const snapshot=value=>normalizeBackup(value);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const validJournalKey=key=>typeof key==='string'&&/^[A-Za-z0-9_-]{43}$/.test(key);
 const makeKey=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 export class CloudJournal {
-  constructor({storage,fetcher=globalThis.fetch,read,apply,onStatus=()=>{},cache=journalCache(storage)}) {
-    Object.assign(this,{storage,fetcher,read,apply,onStatus,cache});
+  constructor({storage,fetcher=globalThis.fetch,read,apply,onStatus=()=>{},cache=journalCache(storage),shared=false,importLocal=true,legacyKey=null}) {
+    Object.assign(this,{storage,fetcher,read,apply,onStatus,cache,shared,importLocal,legacyKey});
+    this.initialLocal=snapshot(read());
     this.meta={};this.dirty=true;this.generation=0;this.active=false;this.busy=null;this.timer=null;this.status='Подключение журнала…';
     let saved;
     try {saved=JSON.parse(storage.getItem(CLOUD_KEY)||'null');if(validJournalKey(saved?.key))this.meta={key:saved.key};} catch {}
     this.ready=this.load(saved).catch(error=>{this.loadError=error;});
   }
   async load(saved) {
+    if(this.shared) {
+      const cached=await this.cache.get(SHARED_KEY);
+      this.legacyKey=validJournalKey(this.legacyKey)?this.legacyKey:validJournalKey(saved?.key)?saved.key:null;
+      this.meta=cached?{...cached,key:SHARED_KEY}:{key:SHARED_KEY,protocol:2,base:emptyJournal(),cursor:0,initialized:false,bootstrap:true,pending:null};
+      return;
+    }
     if(!this.meta.key)return;
     const cached=saved.protocol===2?await this.cache.get(saved.key):null;
     this.meta=cached?{...cached,key:saved.key}:{key:saved.key,protocol:2,base:saved.base?snapshot(saved.base):emptyJournal(),cursor:0,initialized:false,bootstrap:true,pending:null};
@@ -24,16 +32,19 @@ export class CloudJournal {
     const generation=this.generation;
     await this.cache.set(meta.key,meta);
     if(generation!==this.generation)throw new Error('Подключение отменено.');
-    this.storage.setItem(CLOUD_KEY,JSON.stringify({key:meta.key,protocol:2}));
+    this.storage.setItem(this.shared?SHARED_KEY:CLOUD_KEY,JSON.stringify({key:meta.key,protocol:2}));
     this.meta=meta;
   }
   async request(method,key,input=null,since=null) {
     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
     try {
-      const response=await this.fetcher('/api/journal'+(since!==null?'?since='+since:''),{method,cache:'no-store',signal:controller.signal,
-        headers:{Authorization:'Bearer '+key,...(input?{'Content-Type':'application/json'}:{}),...(since!==null?{'If-None-Match':'"'+since+'"'}:{})},
+      const importing=method==='IMPORT';
+      const path=importing?'/api/shared-journal/import':this.shared?'/api/shared-journal':'/api/journal';
+      const response=await this.fetcher(path+(since!==null?'?since='+since:''),{method:importing?'POST':method,cache:'no-store',signal:controller.signal,
+        headers:{...(!this.shared||importing?{Authorization:'Bearer '+key}:{}),...(input?{'Content-Type':'application/json'}:{}),...(since!==null?{'If-None-Match':'"'+since+'"'}:{})},
         ...(input?{body:JSON.stringify(input)}:{})});
       if(response.status===304) return null;
+      if(importing&&response.status===404)return {protocol:2,revision:0};
       if(!response.ok) {
         if(response.status===507) throw new Error('Недостаточно места для журнала. Записи остались на устройстве.');
         throw new Error(response.status===404?'Журнал недоступен. Записи остались на устройстве.':'Нет связи. Записи остались на устройстве.');
@@ -98,10 +109,29 @@ export class CloudJournal {
       if(generation!==this.generation)return;
       await this.persist({...this.meta,initialized:true});
     }
+    if(this.shared&&(!this.meta.imported||(this.legacyKey&&this.meta.importedKey!==this.legacyKey))) {
+      if(this.legacyKey)await this.request('IMPORT',this.legacyKey,{protocol:2});
+      if(generation!==this.generation)return;
+      await this.persist({...this.meta,imported:true,importedKey:this.legacyKey});
+    }
     if(this.meta.bootstrap) {
       const initial=await this.feed(this.meta.key,emptyJournal(),0);
       if(generation!==this.generation)return;
-      const next=reconcile(this.meta.base,snapshot(this.read()),initial.data,initial.deleted);
+      let next;
+      if(this.shared) {
+        const local=snapshot(this.read());
+        // A new browser must not upload its initial sample plan. On upgrade,
+        // add only missing local records; the common journal is authoritative.
+        next=reconcile(this.initialLocal,local,initial.data,initial.deleted);
+        if(this.importLocal) {
+          if(initial.cursor===0)next=reconcile(emptyJournal(),local,initial.data,initial.deleted);
+          else for(const field of ['history','events']) {
+            const ids=new Set(next[field].map(row=>row.id));
+            const deleted=new Set(initial.deleted.filter(row=>row.kind===field).map(row=>row.id));
+            next[field].push(...local[field].filter(row=>!ids.has(row.id)&&!deleted.has(row.id)));
+          }
+        }
+      } else next=reconcile(this.meta.base,snapshot(this.read()),initial.data,initial.deleted);
       await this.commit({...this.meta,base:initial.data,cursor:initial.cursor,bootstrap:false},next);
     }
     if(!this.meta.pending&&(force||this.dirty)) {

@@ -27,7 +27,7 @@ test('next step uses a future planned practice or tomorrow morning, never an imm
 });
 test('settings retain audio controls without the removed sections',()=>{
  const settings=settingsView(freshDB().settings);for(const label of ['Как приложение на iPhone','Правила нагрузки','Использовать отведение ноги','Фактические подходы'])assert.ok(!settings.includes(label));
- assert.ok(settings.includes('Проверить сигнал'));
+ assert.ok(settings.includes('Проверить сигнал'));assert.ok(!settings.includes('data-action="cloud-link"'));assert.ok(!settings.includes('data-action="cloud-enter"'));
 });
 
 test('today respects unfinished plan, paused session and completed activities',()=>{
@@ -90,13 +90,13 @@ test('the daily story includes every recorded activity and only today’s actual
  const html=practiceContent(db,'2026-12-09');
  assert.ok(html.includes('Сегодня ты уделил себе'));assert.ok(html.includes('<h2>Сегодня ты уделил себе 60 мин</h2>'));
  for(const name of ['Зарядка','Верх тела и пресс','Самостоятельная игра','Восстановление']) assert.ok(html.includes('<span>'+name+'</span>'));
- assert.ok(!html.includes('data-action="open-day"'));assert.ok(html.includes('day-reminder'));
+ assert.ok(!html.includes('data-action="open-day"'));assert.ok(!todayView(db,'2026-12-09').includes('day-reminder'));
 });
 test('switching completed and pending tabs keeps the same overview and page mode',()=>{
  const db=freshDB();db.history=[{date:'2026-12-09',type:'morning',seconds:600}];
  const views=[null,'morning','lower','upper'].map(id=>todayView(db,'2026-12-09',id));
  const overview=html=>html.match(/<div class="day-overview">[\s\S]*?<\/ul><\/div>/)?.[0];
- for(const html of views) {assert.ok(html.includes('is-reflection'));assert.equal(overview(html),overview(views[0]));assert.ok(html.includes('class="day-focus"'));}
+ for(const html of views) {assert.ok(html.includes('is-reflection'));assert.equal(overview(html),overview(views[0]));assert.equal(html.includes('class="day-focus"'),html.includes('data-action="start"'));}
  assert.ok(!practiceContent(db,'2026-12-09','morning').includes('data-action="start"'));
  assert.ok(practiceContent(db,'2026-12-09','lower').includes('data-action="start"'));
 });
@@ -111,4 +111,15 @@ test('rest encouragement follows the plan without inventing a completed workout'
  const html=todayView(db,'2026-12-09');assert.ok(html.includes('Сегодня — восстановление'));assert.ok(html.includes('Отдых и восстановление'));assert.equal(dayStory(db,'2026-12-09').completed,0);
  db.events=[];
  const pending=practiceContent(db,'2026-12-09');assert.ok(pending.includes('data-action="start"'));assert.ok(!pending.includes('Отдых и восстановление</span>'));
+});
+
+ test('completed practices appear once and program choices precede the variable result area',()=>{
+ const db=freshDB();db.history=['morning','upper','hip'].map(type=>({id:type,type,date:'2026-12-09',seconds:120}));
+ for(const selected of [null,'morning','upper','hip']) {
+  const html=todayView(db,'2026-12-09',selected);
+  assert.ok(html.indexOf('class="program-picker"')<html.indexOf('id="program-current"'));
+  assert.ok(!html.includes('Сегодня выполнено'));assert.ok(!html.includes('Можно восстанавливаться.'));assert.ok(!html.includes('reflection-bottom'));assert.ok(!html.includes('Хорошая работа'));assert.ok(!html.includes('day-reminder'));
+  assert.ok(!html.includes('data-action="start"'));assert.ok(html.includes('Сгибатели'));
+  assert.equal((html.match(/<span>Сгибатели бедра<\/span>/g)||[]).length,1);
+ }
 });

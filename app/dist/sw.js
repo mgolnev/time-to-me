@@ -53,7 +53,7 @@ const SHELL = [
   "./img/side-plank.webp",
   "./img/plank.webp"
 ];
-const CACHE = 'vremya-shell-20261209-full-1';
+const CACHE = 'vremya-shell-20261209-shared-compact-2';
 const indexURL = new URL('./index.html', self.location).href;
 const urls = new Set(SHELL.map(file=>new URL(file,self.location).href));
 self.addEventListener('install', event=>{
@@ -65,8 +65,15 @@ self.addEventListener('install', event=>{
 });
 self.addEventListener('activate', event=>{
   event.waitUntil((async ()=>{
-    for (const key of await caches.keys()) if (key.startsWith('vremya-shell-')&&key!==CACHE) await caches.delete(key);
+    const previous=(await caches.keys()).filter(key=>key.startsWith('vremya-shell-')&&key!==CACHE);
+    for (const key of previous) await caches.delete(key);
     await self.clients.claim();
+    // Replace an already open old shell after an update, but leave a running
+    // workout alone. Its result is saved locally and imported on the next load.
+    if(previous.length) for(const client of await self.clients.matchAll({type:'window'})) {
+      const url=new URL(client.url);
+      if(url.origin===self.location.origin&&url.hash!=='#training')await client.navigate(client.url).catch(()=>{});
+    }
   })());
 });
 self.addEventListener('fetch', event=>{

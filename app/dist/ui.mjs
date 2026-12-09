@@ -1,7 +1,7 @@
 import {BY_ID,PROGRAM,PROGRAMS,STRENGTH_SLOTS,EVENT_TYPES,PADEL,LABELS,dateKey,dateOf,shift,weekStart,EXERCISES,REST_OPTIONS} from './program.mjs';
 import {dayPlan,schedule,occurred,strength} from './planner.mjs';
 import {buildPlan} from './engine.mjs';
-import {habitDays,nextPractice,todayPractice,dayStory} from './habits.mjs';
+import {habitDays,todayPractice,dayStory} from './habits.mjs';
 import {ACHIEVEMENTS,isPartial,isTraining,progressSummary,lifetimeTotals} from './progress.mjs';
 
 export {dateOf};
@@ -115,8 +115,6 @@ export function habitView(history,today,{home=false}={}) {
 }
 
 const personalTime=story=>story.seconds>0?(story.unknownTime?'не меньше ':'')+duration(story.seconds>=60?Math.floor(story.seconds/60)*60:story.seconds):story.completed?'Ты сделал это.':'В своём темпе.';
-const nextDayLabel=(next,today)=>next.date===shift(today,1)?'Завтра':dateText(next.date);
-const nextWhen=(next,today)=>nextDayLabel(next,today)+(next.time?' в '+Number(next.time.split(':')[0])+':'+next.time.split(':')[1]:'');
 function isDayReflection(db,today,story) {
   return !db.session&&(story.reflection||todayPractice(db,today).source==='recovery');
 }
@@ -133,17 +131,15 @@ function activitySeal(type,partial=false) {
 function dayReflection(db,today,story,saved,selectedProgram) {
   const recovery=!story.rows.length;
   const next=todayPractice(db,today);
-  const future=nextPractice(db,today);
   const checklist=recovery?'<li class="day-recovery">'+activitySeal('recovery')+'<span>Отдых и восстановление</span></li>':story.activities.map(item=>
     '<li'+(item.partial?' class="day-partial"':'')+'>'+activitySeal(item.type,item.partial)+'<span>'+e(programName(item.type))+(item.count>1?' <small>× '+item.count+'</small>':'')+(item.partial?'<small>Часть занятия</small>':'')+'</span></li>').join('');
   const headline=recovery?'Сегодня — восстановление.':story.seconds>0?'Сегодня ты уделил себе '+personalTime(story):'Сегодня ты выбрал время для себя.';
-  const encouragement=recovery?'Отдых тоже помогает двигаться дальше.':story.completed?'Хорошая работа. Каждое занятие — забота о себе.':'Ты уже начал. Продолжай в своём темпе.';
+  const focus=selectedProgram&&!sessionDone(db,selectedProgram,today)?practiceFocus(db,today,selectedProgram,'h3'):'';
+  const extra=!saved?'<p class="day-save-error" role="alert">Не удалось сохранить данные.</p>'+link('settings','Скачать копию','button'):
+    !selectedProgram&&next.source==='planned'?'<div class="hero-actions">'+action('select-program','По плану · '+programName(next.type),{style:'button practice-secondary',value:next.type})+'</div>':'';
   return '<div class="hero-inner reflection-copy"><div class="day-overview"><h2>'+e(headline)+'</h2>'+
     '<ul class="day-checklist" aria-label="'+(recovery?'Восстановление по плану':'Твои занятия сегодня')+'">'+checklist+'</ul></div>'+
-    '<div class="reflection-bottom"><div class="day-focus">'+(selectedProgram?practiceFocus(db,today,selectedProgram,'h3'):'<p class="day-encouragement">'+e(encouragement)+'</p>')+
-    (!saved?'<p class="day-save-error" role="alert">Не удалось сохранить данные.</p>'+link('settings','Скачать копию','button'):
-      !selectedProgram&&next.source==='planned'?'<div class="hero-actions">'+action('select-program','По плану · '+programName(next.type),{style:'button practice-secondary',value:next.type})+'</div>':'')+
-    '</div><p class="day-reminder"><span>'+e(nextWhen(future,today))+'</span><strong>'+e(programName(future.type))+'</strong></p></div></div>';
+    (focus||extra?'<div class="reflection-bottom"><div class="day-focus">'+focus+extra+'</div></div>':'')+'</div>';
 }
 export function practiceContent(db,today,selectedProgram=null,saved=true) {
   const story=dayStory(db,today);
@@ -165,13 +161,11 @@ export function todayView(db,today,selectedProgram=null,saved=true) {
   const story=dayStory(db,today);
   const reflection=isDayReflection(db,today,story);
   const effective=selectedProgram||todayPractice(db,today).type;
-  const next=nextPractice(db,today);
   return '<div class="day-page panorama-page unified-day'+(reflection?' is-reflection':'')+'"><section class="day-stage">'+heading(dateText(today,{weekday:'long'}).replace(/^./,letter=>letter.toLocaleUpperCase('ru')),dateText(today,{day:'numeric',month:'long'}))+
-    '<article class="hero program-card practice-scene" id="program-current" aria-live="polite">'+practiceContent(db,today,selectedProgram,saved)+'</article>'+
     '<div class="program-picker" role="group" aria-label="Выбрать занятие">'+PROGRAMS.map(program=>
-      action('select-program',program.id==='morning'?programName(program.id):program.short,{value:program.id,attrs:'aria-controls="program-current" aria-pressed="'+(program.id===effective&&(selectedProgram!==null||!reflection))+'"'})).join('')+'</div></section>'+
+      action('select-program',program.id==='morning'?programName(program.id):program.short,{value:program.id,attrs:'aria-controls="program-current" aria-pressed="'+(program.id===effective&&(selectedProgram!==null||!reflection))+'"'})).join('')+'</div>'+
+    '<article class="hero program-card practice-scene" id="program-current" aria-live="polite">'+practiceContent(db,today,selectedProgram,saved)+'</article></section>'+
     habitView(db.history,today,{home:true})+
-    (!reflection?'<section class="day-next"><p class="eyebrow">'+e(nextWhen(next,today))+'</p><h2>'+e(programName(next.type))+'</h2></section>':'')+
     '<footer class="day-footer">'+link('settings','Настройки','text-button')+'</footer></div>';
 }
 export function libraryCards(query='',group='all') {
@@ -304,7 +298,7 @@ export function settingsView(settings,cloudStatus='Подключение жур
     '</div>'+toggle('wake','Не выключать экран во время занятия')+
     '<details class="voice-settings"><summary>Голосовое сопровождение</summary>'+toggle('voice','Называть упражнения голосом').replace('type="checkbox"','type="checkbox" '+(settings.music?'disabled':''))+'<p class="meta">Доступно в режиме «Только сигналы».</p></details></section></form>'+
     '<section class="panel" style="margin-top:16px">'+section('Твой журнал')+
-    '<p id="cloud-status" class="meta" role="status">'+e(cloudStatus)+'</p><p class="muted">Одна личная ссылка — твои занятия и план в любом браузере.</p>'+action('cloud-link','Подключить другой браузер',{style:'button outline'})+action('cloud-enter','У меня есть личная ссылка',{style:'text-button cloud-enter'})+'<details class="backup-options"><summary>Резервная копия</summary>'+
+    '<p id="cloud-status" class="meta" role="status">'+e(cloudStatus)+'</p><p class="muted">Занятия и план появляются автоматически в любом браузере. Общий журнал доступен всем, у кого есть адрес приложения.</p><details class="backup-options"><summary>Резервная копия</summary>'+
     '<div class="inline" style="margin-top:12px">'+action('export','Скачать JSON',{style:'button outline'})+action('import','Импорт JSON')+
     '<input type="file" id="backup-file" accept="application/json,.json" hidden></div></details></section>'+
     '<div class="actions">'+link('library','Упражнения','button outline')+'</div>'+

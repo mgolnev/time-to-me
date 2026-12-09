@@ -5,6 +5,8 @@ import {normalizeBackup} from './dist/store.mjs';
 import {emptyJournal,makeChanges,applyChanges,normalizeChange,BATCH_SIZE,BATCH_BYTES} from './dist/sync-model.mjs';
 
 export const validKey=key=>typeof key==='string'&&/^[A-Za-z0-9_-]{43}$/.test(key);
+// A public, single-owner installation. This identifier is not a credential.
+export const SHARED_JOURNAL_KEY=createHash('sha256').update('time-to-me/shared-journal/v1').digest('base64url');
 const digest=key=>createHash('sha256').update(key).digest('hex');
 export function cloudData(value) {
   if(value?.history?.length>100000||value?.events?.length>100000) throw new Error('Слишком много записей.');
@@ -27,6 +29,7 @@ export function openCloudStore(path,{maxProfiles=100,maxJournalBytes=64*1024*102
       CREATE TABLE IF NOT EXISTS records (journal_id INTEGER NOT NULL, kind TEXT NOT NULL, record_id TEXT NOT NULL, revision INTEGER NOT NULL, deleted INTEGER NOT NULL, data TEXT, bytes INTEGER NOT NULL, PRIMARY KEY(journal_id,kind,record_id));
       CREATE INDEX IF NOT EXISTS records_revision ON records(journal_id,revision);
       CREATE TABLE IF NOT EXISTS receipts (journal_id INTEGER NOT NULL, mutation_id TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(journal_id,mutation_id)) WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS shared_imports (source_hash TEXT PRIMARY KEY, created INTEGER NOT NULL) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS record_backups (journal_id INTEGER NOT NULL, revision INTEGER NOT NULL, kind TEXT NOT NULL, record_id TEXT NOT NULL, data TEXT NOT NULL, bytes INTEGER NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(journal_id,revision)) WITHOUT ROWID;`);
     if(legacy) {
       for(const row of db.prepare('SELECT key_hash,revision,data FROM profiles').all()) {
@@ -68,7 +71,7 @@ export function openCloudStore(path,{maxProfiles=100,maxJournalBytes=64*1024*102
       const existing=profile(key);if(existing) return {protocol:2,revision:existing.revision};
       return transaction(()=>{
         const found=profile(key);if(found) return {protocol:2,revision:found.revision};
-        if(db.prepare('SELECT count(*) AS n FROM journals').get().n>=maxProfiles) throw failure(429,'Лимит журналов достигнут.');
+        if(key!==SHARED_JOURNAL_KEY&&db.prepare('SELECT count(*) AS n FROM journals').get().n>=maxProfiles) throw failure(429,'Лимит журналов достигнут.');
         db.prepare('INSERT INTO journals(key_hash) VALUES (?)').run(digest(key));return {protocol:2,revision:0};
       });
     },
@@ -116,6 +119,28 @@ export function openCloudStore(path,{maxProfiles=100,maxJournalBytes=64*1024*102
       });
       if(++writes%100===0) db.exec('PRAGMA incremental_vacuum(64);');
       return result;
+    },
+    importShared(sourceKey) {
+      const source=profile(sourceKey);
+      if(!source||sourceKey===SHARED_JOURNAL_KEY)return null;
+      api.createProfile(SHARED_JOURNAL_KEY);
+      return transaction(()=>{
+        const target=profile(SHARED_JOURNAL_KEY);
+        if(db.prepare('SELECT 1 FROM shared_imports WHERE source_hash=?').get(digest(sourceKey)))return {protocol:2,revision:target.revision};
+        let revision=target.revision,bytes=target.bytes;
+        // Only a browser holding the old key can import that journal. Other
+        // private profiles, including deployment probes, stay private.
+        for(const row of db.prepare('SELECT * FROM records WHERE journal_id=? ORDER BY revision').all(source.id)) {
+          // Existing common records and tombstones always win over an import.
+          if(getRecord.get(target.id,row.kind,row.record_id))continue;
+          bytes+=row.bytes;
+          putRecord.run(target.id,row.kind,row.record_id,++revision,row.deleted,row.data,row.bytes);
+        }
+        if(bytes>maxJournalBytes&&bytes>target.bytes)throw failure(507,'Недостаточно места для журнала. Записи остались на устройстве.');
+        db.prepare('UPDATE journals SET revision=?,bytes=? WHERE id=?').run(revision,bytes,target.id);
+        db.prepare('INSERT INTO shared_imports VALUES (?,?)').run(digest(sourceKey),Date.now());
+        return {protocol:2,revision};
+      });
     },
     read(key) {
       const journal=profile(key);if(!journal)return null;

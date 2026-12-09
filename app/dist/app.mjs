@@ -1,10 +1,11 @@
-import {CloudJournal,CLOUD_KEY,validJournalKey} from './cloud-sync.mjs';
+import {CloudJournal} from './cloud-sync.mjs';
+import {emptyJournal} from './sync-model.mjs';
 import {PROGRAM,BY_ID,EVENT_TYPES,LABELS,REST_OPTIONS,dateKey} from './program.mjs';
 import {buildPlan,startSession,catchUp,advance,skipExercise,restartExercise,restartPhase,togglePause,addTime} from './engine.mjs';
 import {createSignals} from './audio.mjs';
 import {runner,sessionView,secondsLeft,workDetail} from './session-view.mjs';
 import {isPartial} from './progress.mjs';
-import {STORAGE_KEY,mergeState,appendActivity,freshDB,parseLocal,normalizeBackup,sanitizeSettings,uid,validDate} from './store.mjs';
+import {STORAGE_KEY,mergeState,appendActivity,parseLocal,normalizeBackup,sanitizeSettings,uid,validDate} from './store.mjs';
 import {
   action,field,plate,heading,link,icon,escapeHTML as e,navigation,duration,hhmm,dateOf,
   todayView,libraryView,libraryCards,exerciseView,calendarView,planForm,eventForm,journalView,progressView,settingsView,
@@ -21,15 +22,16 @@ let unavailable=false;
 let cloud=null;
 let cloudStatus='Подключение журнала…';
 let hasLocalJournal=false;
-let pendingJournalKey=location.hash.startsWith('#connect=')?location.hash.slice(9):null;
-if(pendingJournalKey!==null) history.replaceState(null,'',location.pathname+location.search+'#today');
-let db=freshDB();
+const legacyJournalKey=location.hash.startsWith('#connect=')?location.hash.slice(9):null;
+if(legacyJournalKey!==null) history.replaceState(null,'',location.pathname+location.search+'#today');
+let db=emptyJournal();
 try {
   const saved=localStorage.getItem(STORAGE_KEY);
   if (saved) {db=parseLocal(saved);hasLocalJournal=true;}
 } catch {
   unavailable=true;
 }
+let cloudLoading=!hasLocalJournal;
 let persisted=structuredClone(db);
 const today=()=>dateKey();
 let dateSelected=today();
@@ -231,7 +233,7 @@ function render() {
     default: pageContent=todayView(db,dayShown,selectedProgram,!unavailable);
   }
   const storageNotice=unavailable?'<p class="notice attention" style="margin-bottom:12px">Хранение в этом браузере сейчас недоступно. Данные могут не пережить перезагрузку.</p>':'';
-  root.innerHTML=storageNotice+pageContent;
+  root.innerHTML=storageNotice+(cloudLoading?'<div class="journal-loading" role="status">Открываем твой день…</div>':pageContent);
   setWake();
 }
 function sync() {
@@ -339,7 +341,7 @@ async function readBackup(file) {
   if (file.size>8*1024*1024) {notice('Файл резервной копии слишком большой.');return;}
   try {
     importData=normalizeBackup(JSON.parse(await file.text()));
-    showModal('Импорт резервной копии','<p>В файле '+importData.history.length+' записей дневника и '+importData.events.length+' событий. Импорт заменит текущий дневник, календарь и настройки на этом устройстве.</p><div class="actions">'+
+    showModal('Импорт резервной копии','<p>В файле '+importData.history.length+' записей дневника и '+importData.events.length+' событий. Импорт заменит общий дневник, календарь и настройки во всех браузерах.</p><div class="actions">'+
       action('close','Отмена')+action('import-confirm','Заменить данные',{style:'button'})+'</div>');
   } catch (error) {notice(error instanceof SyntaxError?'В выбранном файле не удалось прочитать JSON.':error.message);}
 }
@@ -364,7 +366,7 @@ function selectProgram(id) {
   root.querySelector('[data-action="select-program"][data-value="'+id+'"]')?.focus({preventScroll:true});
 }
 const handlers = {
-  start,close() {closeModal();if(pendingJournalKey!==null) {pendingJournalKey=null;cloud.close();void cloud.start();}},resume() {
+  start,close() {closeModal();},resume() {
     closeModal();
     unlockSound();
     if(db.session?.paused!==null&&db.session) withSession(togglePause);
@@ -428,37 +430,6 @@ const handlers = {
   'open-day'(value) {
     const next=JSON.parse(value);dateSelected=next.date;month=next.date.slice(0,7);
     go('calendar');
-  },
-  async 'cloud-link'() {
-    await cloud.sync();
-    const url=cloud.personalLink(location.href);
-    if(!url) {notice('Подключись к интернету, чтобы получить личную ссылку.');return;}
-    showModal('Твой журнал — в любом браузере','<p>Открой эту ссылку в другом браузере или на телефоне. Подключить журнал нужно один раз.</p>'+field('Личная ссылка','<input id="journal-link" type="text" readonly value="'+e(url)+'" autocomplete="off" spellcheck="false">')+'<p class="meta">Ссылка открывает доступ к твоим записям. Сохрани её для себя.</p><div class="actions">'+action('cloud-copy','Скопировать ссылку',{style:'button'})+'</div>');
-  },
-  async 'cloud-copy'() {
-    const input=document.querySelector('#journal-link');if(!input)return;
-    try {await navigator.clipboard.writeText(input.value);notice('Личная ссылка скопирована');}
-    catch {input.focus();input.select();notice('Скопируй выделенную ссылку');}
-  },
-  'cloud-enter'() {
-    showModal('Подключить свой журнал',field('Личная ссылка','<input id="journal-incoming" type="url" autocomplete="off" placeholder="Вставь личную ссылку">')+'<div class="actions">'+action('cloud-read','Продолжить',{style:'button'})+'</div>');
-  },
-  'cloud-read'() {
-    try {
-      const url=new URL(document.querySelector('#journal-incoming').value.trim());
-      if(url.origin!==location.origin) {notice('Эта ссылка для другого адреса приложения. Открой её напрямую.');return;}
-      const key=url.hash.startsWith('#connect=')?url.hash.slice(9):'';
-      if(!validJournalKey(key)) throw new Error();
-      pendingJournalKey=key;showJournalConnection();
-    } catch {notice('Вставь личную ссылку целиком.');}
-  },
-  async 'cloud-join'() {
-    if(!pendingJournalKey) return;
-    const button=modal.querySelector('[data-action="cloud-join"]');if(button)button.disabled=true;
-    try {
-      await cloud.connect(pendingJournalKey,!!modal.querySelector('#journal-import')?.checked);
-      pendingJournalKey=null;closeModal();render();notice('Журнал подключён');
-    } catch(error) {notice(error.message);if(button)button.disabled=false;}
   },
   export:exportData,
   import() {document.querySelector('#backup-file').click();},
@@ -563,7 +534,7 @@ document.addEventListener('submit',event=>{
   }
 });
 window.addEventListener('hashchange',()=>{
-  if(location.hash.startsWith('#connect=')) {pendingJournalKey=location.hash.slice(9);history.replaceState(null,'',location.pathname+location.search+'#today');showJournalConnection();return;}
+  if(location.hash.startsWith('#connect=')) {location.reload();return;}
   if(location.hash==='#summary') history.replaceState(null,'','#today');
   closeModal();
   if (route()!=='training') quietVoice();
@@ -579,10 +550,6 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pageshow',()=>{sync();void cloud?.sync();});
 window.addEventListener('online',()=>void cloud?.sync());
 window.addEventListener('storage',event=>{
-  if(event.key===CLOUD_KEY&&event.newValue) {
-    try {if(JSON.parse(event.newValue).key!==cloud?.meta.key) {cloud?.close();notice('В другой вкладке подключён другой журнал. Обнови страницу.');}} catch {}
-    return;
-  }
   if (event.key!==STORAGE_KEY||!event.newValue) return;
   try {
     db=parseLocal(event.newValue);persisted=structuredClone(db); render(); sync();cloud?.changed();
@@ -598,23 +565,16 @@ render();
 sync();
 setInterval(sync,200);
 
-function showJournalConnection() {
-  if(!validJournalKey(pendingJournalKey)) {pendingJournalKey=null;notice('Личная ссылка не распознана');void cloud.start();return;}
-  if(db.session) {pendingJournalKey=null;notice('Заверши тренировку перед подключением другого журнала.');void cloud.start();return;}
-  showModal('Подключить твой журнал?','<p>Занятия и план из личной ссылки появятся в этом браузере и будут синхронизироваться автоматически.</p>'+
-    (hasLocalJournal&&db.history.length?'<label class="switch"><span>Добавить записи с этого устройства</span><input id="journal-import" type="checkbox"></label>':'')+
-    '<div class="actions">'+action('cloud-join','Подключить журнал',{style:'button'})+'</div>');
-}
-cloud=new CloudJournal({storage:(()=>{try{return localStorage;}catch{return null;}})(),read:()=>db,apply:next=>{
+cloud=new CloudJournal({shared:true,importLocal:hasLocalJournal,legacyKey:legacyJournalKey,storage:(()=>{try{return localStorage;}catch{return null;}})(),read:()=>db,apply:next=>{
   const session=db.session;
   db={...next,session:session&&next.history.some(row=>row.id===session.stamp)?null:session};
   save(true);if(unavailable)throw new Error('Не удалось сохранить локальную копию.');render();sync();
 },onStatus:status=>{
   cloudStatus=status;
+  if(cloudLoading&&(/Синхронизировано|Нет связи|Пока сохранено|Недостаточно места/.test(status))) {cloudLoading=false;render();}
   const label=document.querySelector('#cloud-status');if(label) label.textContent=status;
 }});
 cloudStatus=cloud.status;
 const initialCloudLabel=document.querySelector('#cloud-status');if(initialCloudLabel)initialCloudLabel.textContent=cloudStatus;
-modal.addEventListener('cancel',()=>{if(pendingJournalKey!==null) {pendingJournalKey=null;cloud.close();void cloud.start();}});
-if(pendingJournalKey!==null) showJournalConnection();else void cloud.start();
-setInterval(()=>{if(document.visibilityState==='visible') void cloud.poll();},15000);
+void cloud.start().finally(()=>{if(cloudLoading){cloudLoading=false;render();}});
+setInterval(()=>{if(document.visibilityState==='visible') void cloud.poll();},3000);
