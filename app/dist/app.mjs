@@ -1,5 +1,5 @@
 import {PROGRAM,BY_ID,EVENT_TYPES,LABELS,REST_OPTIONS,dateKey} from './program.mjs';
-import {buildPlan,startSession,catchUp,advance,skipExercise,restartExercise,togglePause,addTime} from './engine.mjs';
+import {buildPlan,startSession,catchUp,advance,skipExercise,restartExercise,restartPhase,togglePause,addTime} from './engine.mjs';
 import {createSignals} from './audio.mjs';
 import {runner,sessionView,secondsLeft,workDetail} from './session-view.mjs';
 import {isPartial} from './progress.mjs';
@@ -439,6 +439,7 @@ const handlers = {
     setWake();
   },
   advance() {withSession((s,now)=>{if(s.paused!==null)togglePause(s,now);advance(s,now);});},
+  'restart-phase'() {withSession((s,now)=>{restartPhase(s,now);lastCue='';render();});},
   skip() {withSession(skipExercise);},
   extra(value) {withSession(s=>{addTime(s,Number(value));render();});},
   previous() {withSession((s,now)=>{const p=s.phases[s.cursor];restartExercise(s,p.index-(p.kind==='rest'?0:1),now);});},

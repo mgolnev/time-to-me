@@ -221,6 +221,7 @@ dialog {background:#f4ead4;border:1px solid #9fa47d;border-radius:22px;box-shado
 .training .runner .runner-instruction {font-size:1rem}
 .training .runner .runner-position {font-size:.88rem}
 .training .runner-more summary {font-size:.92rem}
+.training .phase-work .runner-instruction,.training .phase-work .runner-position,.training .phase-work .timer-detail,.training .phase-work .runner-more summary {color:#f0e5ca}
 .training .runner .runner-controls .button {font-size:.94rem;padding-inline:12px}
 
 /* Completion is a destination, with a visible way to finish. */
@@ -315,22 +316,33 @@ dialog {background:#f4ead4;border:1px solid #9fa47d;border-radius:22px;box-shado
 @media (min-width:701px) {.panorama-page::before {background-position:center 55%;height:calc(100svh + 200px)}}
 
 
-/* The upcoming practice reads as one illustration with a clear caption. */
-.training .runner-next {display:block;text-align:left;border-top:1px solid #788b5b40;margin-top:12px;padding:20px 0 8px;min-width:0}
-.training .runner-next .next-kicker {margin:0 0 14px;color:#526348;font:600 .75rem/1.4 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase}
-.training .next-layout {display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:18px}
-.training .runner-next .next-plate {width:104px;height:104px;min-width:0;padding:6px;border-radius:20px;background:linear-gradient(145deg,#f9f0da90,#e1e2c34d);mix-blend-mode:multiply;overflow:hidden}
+/* Preparation replaces the decorative rest image in the same visual slot. */
+.training .runner-next {position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;text-align:left;min-width:0;margin:0;color:#293f2d;overflow:hidden}
+.training .runner-next::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#f3e8cfe8,#ece6d2ed),url('./img/wellness-v1.webp') 65% 58%/cover no-repeat}
+.training .runner-next .next-kicker {margin:0 0 10px;color:#526348;font:600 .68rem/1.3 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.training .next-layout {display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:18px}
+.training .runner-next .next-plate {width:112px;height:112px;min-width:0;padding:0;border:0;border-radius:0;background:transparent;mix-blend-mode:multiply;overflow:hidden}
 .training .next-plate img {display:block;width:100%;height:100%;object-fit:contain}
 .training .next-copy {min-width:0}
-.training .runner-next h3 {font-family:var(--display);font-weight:400;font-size:1.55rem;letter-spacing:-.025em;line-height:1.14;margin:0 0 10px;text-wrap:pretty;overflow-wrap:break-word}
-.training .runner-next .next-dose {font-size:.98rem;line-height:1.45;color:#354b33;margin:0}
-.training .runner-next .next-side {font-size:.88rem;line-height:1.4;color:#526348;margin:6px 0 0}
+.training .runner-next h3 {font-family:var(--display);font-weight:400;font-size:1.55rem;letter-spacing:-.025em;line-height:1.14;margin:0 0 8px;text-wrap:pretty;overflow-wrap:break-word}
+.training .runner-next .next-dose {font-size:.92rem;line-height:1.35;color:#354b33;margin:0}
+.training .runner-next .next-side {font-size:.83rem;line-height:1.3;color:#526348;margin:5px 0 0}
+@media (max-width:700px) {
+ .training .runner-plate {height:clamp(190px,26svh,240px)}
+ .training .runner-heading {min-height:106px}
+}
 @media (max-width:360px) {
- .training .next-layout {grid-template-columns:76px minmax(0,1fr);gap:14px}
- .training .runner-next .next-plate {width:76px;height:88px;padding:3px;border-radius:16px}
- .training .runner-next h3 {font-size:1.3rem;margin-bottom:8px}
- .training .runner-next .next-dose {font-size:.9rem}
- .training .runner-next .next-side {font-size:.83rem}
+ .training .next-layout {grid-template-columns:80px minmax(0,1fr);gap:12px}
+ .training .runner-next .next-plate {width:80px;height:100px}
+ .training .runner-next h3 {font-size:1.3rem}
+ .training .runner-next .next-dose {font-size:.83rem}
+ .training .runner-next .next-side {font-size:.78rem}
+}
+@media (min-width:701px) {
+ .training .runner-next {padding:30px}
+ .training .next-layout {grid-template-columns:minmax(0,1fr);gap:24px}
+ .training .runner-next .next-plate {width:100%;height:300px}
+ .training .runner-next h3 {font-size:2rem}
 }
 
 /* Today and the result are states of the same painted scene. */
@@ -461,6 +473,10 @@ body.at-home {background:#284333}
 }
 
 /* A week of movement and quiet days, with secondary controls at the end. */
+.training .runner-clock-row {display:flex;align-items:center;justify-content:center;gap:12px;min-width:0}
+.training .timer-restart {display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;min-height:44px;padding:10px;border:1px solid currentColor;border-radius:50%;background:transparent;color:inherit;opacity:.72}
+.training .timer-restart:hover,.training .timer-restart:focus-visible {opacity:1;background:#a5b88b20}
+.training .timer-restart .icon {width:20px;height:20px}
 .unified-day .habit-orb {position:relative}
 .unified-day .is-rest .habit-orb {background:#49634a4d;border-color:#a6b69b4d;box-shadow:none;color:#c7d4be}
 .unified-day .is-rest .habit-orb .icon {width:23px;height:23px;filter:none}

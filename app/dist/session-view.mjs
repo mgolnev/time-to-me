@@ -46,20 +46,20 @@ export function runner(s,settings) {
   const setLabel='Подход '+phase.set+' из '+item.sets;
   const side=phase.side?sides[phase.side]:'';
   const audioOn=settings.sounds||(!settings.music&&settings.voice);
-  const preview=rest&&v.upcoming?'<aside class="runner-next" aria-labelledby="next-exercise-name"><p class="next-kicker">Далее · '+(phase.kind==='between'?'подход '+v.nextWork.set:'упражнение '+(v.nextWork.index+1))+'</p><div class="next-layout">'+plate(v.upcoming,'next-plate')+'<div class="next-copy"><h3 id="next-exercise-name">'+e(v.upcoming.name)+'</h3><p class="next-dose">'+e(shownDose(v.upcoming))+'</p>'+(v.nextWork.side?'<p class="next-side">'+sides[v.nextWork.side]+'</p>':'')+'</div></div></aside>':'';
+  const preview=rest&&v.upcoming?'<aside class="runner-next runner-plate" aria-labelledby="next-exercise-name"><p class="next-kicker">Далее · '+(phase.kind==='between'?'подход '+v.nextWork.set:'упражнение '+(v.nextWork.index+1))+'</p><div class="next-layout">'+plate(v.upcoming,'next-plate')+'<div class="next-copy"><h3 id="next-exercise-name">'+e(v.upcoming.name)+'</h3><p class="next-dose">'+e(shownDose(v.upcoming))+'</p>'+(v.nextWork.side?'<p class="next-side">'+sides[v.nextWork.side]+'</p>':'')+'</div></div></aside>':'';
   const detail=!paused&&phase.kind==='work'&&item.mode==='isometric'?workDetail(s,phase,item):'';
   return '<header class="session-top">'+action('leave-session','Выйти',{glyph:'close'})+'<h1>'+e(PROGRAM[s.id].name)+'</h1>'+action('session-audio',audioOn?'Сигналы':'Без звука',{glyph:audioOn?'sound':'mute',attrs:'aria-label="Настроить звук"'})+'</header>'+
     '<div class="session-overview"><span>'+context+'</span><span id="session-remaining">До конца ≈ '+hhmm(v.remaining)+'</span></div>'+
     '<div class="track" role="progressbar" aria-label="Прогресс тренировки" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+v.progress+'"><div style="width:'+v.progress+'%"></div></div>'+
     '<div class="runner phase-'+phase.kind+(rest?' is-rest':'')+(paused?' is-paused':'')+'">'+
-    (rest?'<div class="plate runner-plate rest-scene"><img src="./img/wellness-v1.webp" alt="Спокойная сцена во время отдыха"></div>':plate(item,'runner-plate'))+'<section class="runner-panel" aria-labelledby="phase-title">'+
+    (rest?preview:plate(item,'runner-plate'))+'<section class="runner-panel" aria-labelledby="phase-title">'+
     '<div class="runner-heading"><span class="pause-state" '+(paused?'':'aria-hidden="true"')+'>'+(paused?'На паузе':'')+'</span><h2 id="phase-title" aria-live="polite">'+e(v.title)+'</h2>'+
     (!rest?'<p class="runner-instruction">'+e(v.instruction)+'</p>':'')+
     (!rest&&(item.sets>1||side)?'<p class="runner-position">'+e([item.sets>1?setLabel:'',side].filter(Boolean).join(' · '))+'</p>':'')+
-    '</div><div class="runner-time"><div id="clock" class="runner-clock" role="timer" aria-label="Время до конца этапа" aria-live="off">'+hhmm(v.left)+'</div><p class="timer-detail" id="timer-detail" '+(detail?'':'hidden')+'>'+e(detail)+'</p></div>'+
+    '</div><div class="runner-time"><div class="runner-clock-row"><div id="clock" class="runner-clock" role="timer" aria-label="Время до конца этапа" aria-live="off">'+hhmm(v.left)+'</div>'+action('restart-phase','',{style:'text-button timer-restart',glyph:'refresh',attrs:'aria-label="'+(rest?'Начать отдых заново':phase.kind==='work'?'Начать текущий подход заново':'Начать текущий этап заново')+'" title="Таймер заново"'})+'</div><p class="timer-detail" id="timer-detail" '+(detail?'':'hidden')+'>'+e(detail)+'</p></div>'+
     '<div class="phase-track" aria-hidden="true"><div id="phase-fill" style="width:'+Math.min(100,v.left/phase.seconds*100)+'%"></div></div>'+
     '<div class="runner-controls">'+action('pause',paused?(rest?'Продолжить отдых':'Продолжить'):'Пауза',{style:'button',glyph:paused?'play':'pause'})+action('advance',v.advanceLabel,{style:'button outline'})+'</div>'+
-    (rest?'<div class="rest-extra">'+action('extra','+15 сек. отдыха',{value:15})+'</div>'+preview:'')+
+    (rest?'<div class="rest-extra">'+action('extra','+15 сек. отдыха',{value:15})+'</div>':'')+
     '<details class="runner-more"><summary>'+(rest?'Техника следующего упражнения':'Техника и настройки')+'</summary><div class="runner-technique"><p>'+e((rest?v.upcoming:item)?.technique||item.technique)+'</p><p>'+e((rest?v.upcoming:item)?.avoid||item.avoid)+'</p></div>'+
     '<div class="runner-secondary">'+action('skip','Пропустить',{attrs:rest?'disabled':''})+(!rest?action('extra','+15 сек.',{value:15}):'')+action('previous','Назад',{attrs:phase.index===0&&!rest?'disabled':''})+action('session-rest','Время отдыха')+'</div></details></section></div>';
 }

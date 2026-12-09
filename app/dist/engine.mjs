@@ -107,3 +107,8 @@ export function addTime(session, seconds) {
   if (session.paused !== null) session.paused += seconds * 1000;
   else session.deadline += seconds * 1000;
 }
+
+export function restartPhase(session, now) {
+  if (session.ended !== null || !session.phases[session.cursor]) return;
+  move(session,session.cursor,now);
+}

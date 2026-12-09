@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildPlan,startSession,advance,togglePause,addTime,catchUp} from '../app/dist/engine.mjs';
+import {buildPlan,startSession,advance,togglePause,addTime,catchUp,restartPhase} from '../app/dist/engine.mjs';
 import {sessionView,runner} from '../app/dist/session-view.mjs';
 import {DEFAULT_SETTINGS} from '../app/dist/program.mjs';
 import {freshDB,parseLocal} from '../app/dist/store.mjs';
@@ -12,7 +12,7 @@ test('rest previews the next exercise without changing the current index',()=>{
  assert.equal(v.title,'Отдых');assert.equal(v.item,s.items[v.phase.index]);
  assert.equal(v.upcoming,s.items[v.phase.index+1]);assert.equal(v.left,15);
  const html=runner(s,settings);
- assert.ok(html.includes('runner-plate rest-scene'));assert.ok(!html.includes('Восстанови дыхание'));assert.ok(!html.includes('До конца отдыха'));assert.ok(html.includes('runner-next'));
+ assert.ok(html.indexOf('runner-next runner-plate')<html.indexOf('runner-panel'));assert.ok(!html.includes('rest-scene'));assert.equal(html.split('id="next-exercise-name"').length,2);assert.ok(!html.includes('Восстанови дыхание'));assert.ok(!html.includes('До конца отдыха'));assert.ok(html.includes('runner-next'));
  assert.ok(html.includes('Начать упражнение'));assert.ok(html.includes('+15 сек. отдыха'));
 });
 test('between sets keeps the same exercise and previews the correct set',()=>{
@@ -20,6 +20,7 @@ test('between sets keeps the same exercise and previews the correct set',()=>{
  const s=startSession('upper',buildPlan('upper',custom),'test','2026-12-08',1000);
  s.cursor=s.phases.findIndex(p=>p.kind==='between');s.deadline=16000;
  const v=sessionView(s,1000);assert.ok(v.rest);assert.equal(v.upcoming,v.item);assert.equal(v.nextWork.set,2);
+ const html=runner(s,custom);assert.ok(html.includes('Далее · подход 2'));assert.ok(html.indexOf('next-exercise-name')<html.indexOf('runner-panel'));
 });
 test('pause freezes both clocks, added time survives resume',()=>{
  const s=make();togglePause(s,2000);
@@ -52,4 +53,23 @@ test('rest pause retains the phase identity and describes the resume action',()=
  const s=at('rest');togglePause(s,1000);const v=sessionView(s,1000);
  assert.equal(v.title,'Отдых');assert.ok(v.paused);
  const html=runner(s,settings);assert.ok(html.includes('Продолжить отдых'));assert.ok(html.includes('На паузе'));
+});
+
+test('restarting a phase restores its timer without losing completed work or leaving pause',()=>{
+ for(const kind of ['work','rest','side']) {
+  for(const paused of [false,true]) {
+   const s=at(kind),cursor=s.cursor;
+   s.results={push:'timer'};
+   if(paused) togglePause(s,2000);
+   const pauseAt=s.pauseAt;
+   addTime(s,15);
+   restartPhase(s,5000);
+   assert.equal(s.cursor,cursor);
+   assert.equal(sessionView(s,5000).left,s.phases[cursor].seconds);
+   assert.equal(s.paused!==null,paused);
+   assert.equal(s.pauseAt,pauseAt);
+   assert.deepEqual(s.results,{push:'timer'});
+   if(paused) {togglePause(s,9000);assert.equal(sessionView(s,9000).left,s.phases[cursor].seconds);}
+  }
+ }
 });
