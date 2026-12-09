@@ -6,3 +6,7 @@ node_modules/
 /amvera-upload/
 /output/
 /*.zip
+
+*.sqlite
+*.sqlite-*
+/data/

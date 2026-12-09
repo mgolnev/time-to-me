@@ -1,29 +1,19 @@
-# GitHub CI/CD для time-to-me
+# GitHub → CI → Amvera
 
-9 декабря 2026.
+## Публикация
 
-## Подготовлено
+Push в `main` автоматически запускает `.github/workflows/ci.yml`: тесты на Node 24 и сборку Docker. После успешного CI событие `workflow_run` отправляется webhook в Amvera. Amvera получает `main`, собирает и запускает приложение.
 
-- Исходники опубликованы в https://github.com/mgolnev/time-to-me, ветка `main`.
-- В корне добавлены Dockerfile и amvera.yml: Amvera собирает приложение из app/.
-- `.github/workflows/ci.yml` запускается при push в main, pull request и вручную. Он выполняет 34 теста и Docker-сборку. Права workflow: только чтение contents.
-- Первый запуск CI успешно завершён: https://github.com/mgolnev/time-to-me/actions/runs/48312266765.
-- В GitHub создан выключенный webhook `722797943` на событие `workflow_run`. Секрет согласован с подготовленной формой Amvera и не хранится в репозитории.
-- В форме «Подключения Git → Ручная настройка → GitHub» выбраны CI, ветка main. Push-событие выключено. Форма ещё не применена.
+Ветки разработки можно отправлять без публикации. Перед агентским push в main необходимо отдельное согласие Михаила согласно AGENTS.md.
 
-## Активация после подтверждения первой публикации
+Репозиторий: https://github.com/mgolnev/time-to-me. Приложение: https://vremya-dlya-sebya-golnev.msk1.amvera.tech/.
 
-1. Применить подготовленное подключение в Amvera к существующему приложению vremya-dlya-sebya в Moscow-1.
-2. Включить GitHub webhook.
-3. Запустить CI для main, дождаться успешного webhook delivery и сборки Amvera.
-4. Проверить production /healthz и совпадение опубликованных ресурсов с ревизией GitHub.
+## Хранение данных
 
-Если первая синхронизация потребует разрешить разные истории GitHub и старого репозитория Amvera, изучить ошибку перед действием; не выполнять force-push вслепую.
+- Постоянный том Amvera подключён через `run.persistenceMount: /data`.
+- Сервер хранит SQLite в `/data/time-to-me/journals.sqlite`.
+- Данные журнала, личные ссылки и файлы SQLite не входят в Git и Docker-образ.
+- При обновлении контейнера постоянный том должен сохраняться. Локально используется именованный Docker volume.
+- Синхронизация и миграция: [CLOUD-JOURNAL.md](CLOUD-JOURNAL.md), [SYNC-OPTIMIZATION.md](SYNC-OPTIMIZATION.md).
 
-## Дальнейшая работа
-
-Push в main запускает CI, а успешный CI сообщает Amvera о готовности обновления. Перед агентским push в main, вызывающим публикацию, требуется отдельное согласие Михаила согласно AGENTS.md. Разработку и предварительные проверки можно вести в других ветках: их проверки не должны публиковать приложение.
-
-История тренировок хранится в браузере пользователя, вне GitHub и контейнера. .env.local, ACCESS.local.md и локальные архивы исключены из Git.
-
-Официальная инструкция: https://docs.amvera.ru/applications/git/webhooks.html.
+После публикации проверяются CI, webhook delivery, /healthz, совпадение публичных ресурсов с коммитом и API синхронизации на отдельном тестовом журнале.

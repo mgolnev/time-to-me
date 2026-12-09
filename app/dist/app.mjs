@@ -1,3 +1,4 @@
+import {CloudJournal,CLOUD_KEY,validJournalKey} from './cloud-sync.mjs';
 import {PROGRAM,BY_ID,EVENT_TYPES,LABELS,REST_OPTIONS,dateKey} from './program.mjs';
 import {buildPlan,startSession,catchUp,advance,skipExercise,restartExercise,restartPhase,togglePause,addTime} from './engine.mjs';
 import {createSignals} from './audio.mjs';
@@ -17,10 +18,15 @@ const modal=document.querySelector('#dialog');
 const toast=document.querySelector('#toast');
 let toastTimer;
 let unavailable=false;
+let cloud=null;
+let cloudStatus='Подключение журнала…';
+let hasLocalJournal=false;
+let pendingJournalKey=location.hash.startsWith('#connect=')?location.hash.slice(9):null;
+if(pendingJournalKey!==null) history.replaceState(null,'',location.pathname+location.search+'#today');
 let db=freshDB();
 try {
   const saved=localStorage.getItem(STORAGE_KEY);
-  if (saved) db=parseLocal(saved);
+  if (saved) {db=parseLocal(saved);hasLocalJournal=true;}
 } catch {
   unavailable=true;
 }
@@ -58,7 +64,7 @@ function save(replace=false) {
     const next=replace?db:mergeState(persisted,db,latest);
     localStorage.setItem(STORAGE_KEY,JSON.stringify(next));
     db=next;persisted=structuredClone(db);
-    unavailable=false;
+    unavailable=false;hasLocalJournal=true;cloud?.changed();
   } catch {
     unavailable=true;
     notice('Браузер не смог сохранить данные. Резервную копию можно скачать в настройках.');
@@ -216,7 +222,7 @@ function render() {
     case 'calendar': pageContent=calendarView(db,dateSelected,month,dayShown,root.querySelector('#month-calendar')?.open); break;
     case 'journal': pageContent=journalView(db); break;
     case 'progress': pageContent=progressView(db,dayShown); break;
-    case 'settings': pageContent=settingsView(db.settings); break;
+    case 'settings': pageContent=settingsView(db.settings,cloudStatus); break;
     case 'training':
       if (!db.session) { go('today'); return; }
       pageContent=runner(db.session,db.settings);
@@ -358,7 +364,7 @@ function selectProgram(id) {
   root.querySelector('[data-action="select-program"][data-value="'+id+'"]')?.focus({preventScroll:true});
 }
 const handlers = {
-  start,close:closeModal,resume() {
+  start,close() {closeModal();if(pendingJournalKey!==null) {pendingJournalKey=null;cloud.close();void cloud.start();}},resume() {
     closeModal();
     unlockSound();
     if(db.session?.paused!==null&&db.session) withSession(togglePause);
@@ -422,6 +428,37 @@ const handlers = {
   'open-day'(value) {
     const next=JSON.parse(value);dateSelected=next.date;month=next.date.slice(0,7);
     go('calendar');
+  },
+  async 'cloud-link'() {
+    await cloud.sync();
+    const url=cloud.personalLink(location.href);
+    if(!url) {notice('Подключись к интернету, чтобы получить личную ссылку.');return;}
+    showModal('Твой журнал — в любом браузере','<p>Открой эту ссылку в другом браузере или на телефоне. Подключить журнал нужно один раз.</p>'+field('Личная ссылка','<input id="journal-link" type="text" readonly value="'+e(url)+'" autocomplete="off" spellcheck="false">')+'<p class="meta">Ссылка открывает доступ к твоим записям. Сохрани её для себя.</p><div class="actions">'+action('cloud-copy','Скопировать ссылку',{style:'button'})+'</div>');
+  },
+  async 'cloud-copy'() {
+    const input=document.querySelector('#journal-link');if(!input)return;
+    try {await navigator.clipboard.writeText(input.value);notice('Личная ссылка скопирована');}
+    catch {input.focus();input.select();notice('Скопируй выделенную ссылку');}
+  },
+  'cloud-enter'() {
+    showModal('Подключить свой журнал',field('Личная ссылка','<input id="journal-incoming" type="url" autocomplete="off" placeholder="Вставь личную ссылку">')+'<div class="actions">'+action('cloud-read','Продолжить',{style:'button'})+'</div>');
+  },
+  'cloud-read'() {
+    try {
+      const url=new URL(document.querySelector('#journal-incoming').value.trim());
+      if(url.origin!==location.origin) {notice('Эта ссылка для другого адреса приложения. Открой её напрямую.');return;}
+      const key=url.hash.startsWith('#connect=')?url.hash.slice(9):'';
+      if(!validJournalKey(key)) throw new Error();
+      pendingJournalKey=key;showJournalConnection();
+    } catch {notice('Вставь личную ссылку целиком.');}
+  },
+  async 'cloud-join'() {
+    if(!pendingJournalKey) return;
+    const button=modal.querySelector('[data-action="cloud-join"]');if(button)button.disabled=true;
+    try {
+      await cloud.connect(pendingJournalKey,!!modal.querySelector('#journal-import')?.checked);
+      pendingJournalKey=null;closeModal();render();notice('Журнал подключён');
+    } catch(error) {notice(error.message);if(button)button.disabled=false;}
   },
   export:exportData,
   import() {document.querySelector('#backup-file').click();},
@@ -526,6 +563,7 @@ document.addEventListener('submit',event=>{
   }
 });
 window.addEventListener('hashchange',()=>{
+  if(location.hash.startsWith('#connect=')) {pendingJournalKey=location.hash.slice(9);history.replaceState(null,'',location.pathname+location.search+'#today');showJournalConnection();return;}
   if(location.hash==='#summary') history.replaceState(null,'','#today');
   closeModal();
   if (route()!=='training') quietVoice();
@@ -535,14 +573,19 @@ window.addEventListener('hashchange',()=>{
   sync();
 });
 document.addEventListener('visibilitychange',()=>{
-  if (document.visibilityState==='visible') sync();
+  if (document.visibilityState==='visible') {sync();void cloud?.sync();}
   setWake();
 });
-window.addEventListener('pageshow',sync);
+window.addEventListener('pageshow',()=>{sync();void cloud?.sync();});
+window.addEventListener('online',()=>void cloud?.sync());
 window.addEventListener('storage',event=>{
+  if(event.key===CLOUD_KEY&&event.newValue) {
+    try {if(JSON.parse(event.newValue).key!==cloud?.meta.key) {cloud?.close();notice('В другой вкладке подключён другой журнал. Обнови страницу.');}} catch {}
+    return;
+  }
   if (event.key!==STORAGE_KEY||!event.newValue) return;
   try {
-    db=parseLocal(event.newValue);persisted=structuredClone(db); render(); sync();
+    db=parseLocal(event.newValue);persisted=structuredClone(db); render(); sync();cloud?.changed();
   } catch {notice('Не удалось прочитать обновление из другой вкладки.');}
 });
 if ('serviceWorker' in navigator) {
@@ -554,3 +597,24 @@ if(location.hash==='#summary') history.replaceState(null,'','#today');
 render();
 sync();
 setInterval(sync,200);
+
+function showJournalConnection() {
+  if(!validJournalKey(pendingJournalKey)) {pendingJournalKey=null;notice('Личная ссылка не распознана');void cloud.start();return;}
+  if(db.session) {pendingJournalKey=null;notice('Заверши тренировку перед подключением другого журнала.');void cloud.start();return;}
+  showModal('Подключить твой журнал?','<p>Занятия и план из личной ссылки появятся в этом браузере и будут синхронизироваться автоматически.</p>'+
+    (hasLocalJournal&&db.history.length?'<label class="switch"><span>Добавить записи с этого устройства</span><input id="journal-import" type="checkbox"></label>':'')+
+    '<div class="actions">'+action('cloud-join','Подключить журнал',{style:'button'})+'</div>');
+}
+cloud=new CloudJournal({storage:(()=>{try{return localStorage;}catch{return null;}})(),read:()=>db,apply:next=>{
+  const session=db.session;
+  db={...next,session:session&&next.history.some(row=>row.id===session.stamp)?null:session};
+  save(true);if(unavailable)throw new Error('Не удалось сохранить локальную копию.');render();sync();
+},onStatus:status=>{
+  cloudStatus=status;
+  const label=document.querySelector('#cloud-status');if(label) label.textContent=status;
+}});
+cloudStatus=cloud.status;
+const initialCloudLabel=document.querySelector('#cloud-status');if(initialCloudLabel)initialCloudLabel.textContent=cloudStatus;
+modal.addEventListener('cancel',()=>{if(pendingJournalKey!==null) {pendingJournalKey=null;cloud.close();void cloud.start();}});
+if(pendingJournalKey!==null) showJournalConnection();else void cloud.start();
+setInterval(()=>{if(document.visibilityState==='visible') void cloud.poll();},15000);

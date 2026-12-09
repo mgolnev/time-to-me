@@ -289,7 +289,7 @@ export function audioControls(settings,name='audioMode') {
     ['music','С музыкой','Сигналы поверх твоей музыки'],['cues','Только сигналы','Музыка может приостановиться'],['silent','Без звука','Следи за таймером на экране']
   ].map(([value,title,hint])=>'<label class="audio-choice"><input type="radio" name="'+name+'" value="'+value+'" '+(value===mode?'checked':'')+'><span><strong>'+title+'</strong><small>'+hint+'</small></span></label>').join('')+'</fieldset>';
 }
-export function settingsView(settings) {
+export function settingsView(settings,cloudStatus='Подключение журнала…') {
   const toggle=(key,label)=>'<label class="switch"><span>'+label+'</span><input role="switch" name="'+key+'" type="checkbox" '+(settings[key]?'checked':'')+'></label>';
   return '<div class="page-narrow settings-page">'+heading('Настройки','Изменения сохраняются сразу')+
     '<form id="settings-form" class="stack"><section class="panel">'+section('Звук')+audioControls(settings)+
@@ -302,10 +302,10 @@ export function settingsView(settings) {
     field('Опускание, сек.',numberInput('down',settings.down,1,10))+field('Подъём, сек.',numberInput('up',settings.up,1,10))+
     '</div>'+toggle('wake','Не выключать экран во время занятия')+
     '<details class="voice-settings"><summary>Голосовое сопровождение</summary>'+toggle('voice','Называть упражнения голосом').replace('type="checkbox"','type="checkbox" '+(settings.music?'disabled':''))+'<p class="meta">Доступно в режиме «Только сигналы».</p></details></section></form>'+
-    '<section class="panel" style="margin-top:16px">'+section('Данные на этом устройстве')+
-    '<p class="muted">Настройки, журнал и календарь хранятся в этом браузере. Для переноса на другое устройство скачай копию JSON и импортируй её там.</p>'+
+    '<section class="panel" style="margin-top:16px">'+section('Твой журнал')+
+    '<p id="cloud-status" class="meta" role="status">'+e(cloudStatus)+'</p><p class="muted">Одна личная ссылка — твои занятия и план в любом браузере.</p>'+action('cloud-link','Подключить другой браузер',{style:'button outline'})+action('cloud-enter','У меня есть личная ссылка',{style:'text-button cloud-enter'})+'<details class="backup-options"><summary>Резервная копия</summary>'+
     '<div class="inline" style="margin-top:12px">'+action('export','Скачать JSON',{style:'button outline'})+action('import','Импорт JSON')+
-    '<input type="file" id="backup-file" accept="application/json,.json" hidden></div></section>'+
+    '<input type="file" id="backup-file" accept="application/json,.json" hidden></div></details></section>'+
     '<div class="actions">'+link('library','Упражнения','button outline')+'</div>'+
     '</div>';
 }

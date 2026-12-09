@@ -5,6 +5,9 @@ const SHELL = [
   "./img/landscape-hills.svg",
   "./img/paper-grain.svg",
   "./app.mjs",
+  "./cloud-sync.mjs",
+  "./sync-model.mjs",
+  "./journal-cache.mjs",
   "./program.mjs",
   "./engine.mjs",
   "./session-view.mjs",
@@ -50,7 +53,7 @@ const SHELL = [
   "./img/side-plank.webp",
   "./img/plank.webp"
 ];
-const CACHE = 'vremya-shell-20261209-33';
+const CACHE = 'vremya-shell-20261209-cloud-optimized-1';
 const indexURL = new URL('./index.html', self.location).href;
 const urls = new Set(SHELL.map(file=>new URL(file,self.location).href));
 self.addEventListener('install', event=>{

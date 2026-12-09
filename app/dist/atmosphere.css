@@ -553,3 +553,9 @@ body.at-home {background:#284333}
  .activity-seal {flex-basis:48px;width:48px;height:48px}
  .activity-art {width:44px;height:44px}
 }
+
+.settings-page #cloud-status {color:#465f3e;margin:0 0 12px}
+.settings-page .backup-options {margin-top:24px}
+#journal-link {width:100%;font-size:.85rem}
+
+.settings-page .cloud-enter {display:block;margin-top:12px;padding-left:0}
