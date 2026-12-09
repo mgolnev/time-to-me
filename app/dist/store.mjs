@@ -24,7 +24,8 @@ export function sanitizeSettings(input) {
   for (const [key,val] of Object.entries(x.overrides||{})) {
     if (!exists(BY_ID,key) || !object(val)) continue;
     const row={};
-    if (count(val.amount,1,BY_ID[key].mode==='hold'?300:90)) row.amount=val.amount;
+    const maxAmount={hold:300,timed:600}[BY_ID[key].mode]??90;
+    if (count(val.amount,1,maxAmount)) row.amount=val.amount;
     if (count(val.sets,1,10)) row.sets=val.sets;
     if (val.disabled===true) row.disabled=true;
     if (Object.keys(row).length) settings.overrides[key]=row;

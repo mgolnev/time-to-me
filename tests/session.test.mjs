@@ -49,6 +49,28 @@ test('all planned states render and transition without undefined data',()=>{
  assert.equal(count,s.phases.length);
 });
 
+test('hip session tracks the timed warm-up and both stretch stages in the journal',()=>{
+ const plan=buildPlan('hip',settings);
+ const work=plan.phases.filter(phase=>phase.kind==='work');
+ assert.deepEqual(work.slice(0,3).map(phase=>[plan.items[phase.index].id,phase.side,phase.seconds]),[
+  ['warmup-walk',null,300],['hip-flexor-dynamic','left',24],['hip-flexor-dynamic','right',24]
+ ]);
+ assert.deepEqual(work.slice(-4).map(phase=>[plan.items[phase.index].id,phase.side,phase.seconds]),[
+  ['hip-flexor','left',20],['hip-flexor','right',20],['hip-flexor','left',20],['hip-flexor','right',20]
+ ]);
+ const db=freshDB();
+ db.session=startSession('hip',plan,'hip-fact','2026-12-08',1000);
+ const {session}=parseLocal(JSON.stringify(db));
+ const html=runner(session,settings);
+ assert.match(html,/Начни с лёгкого темпа/);
+ assert.doesNotMatch(html,/warmup-walk\.webp/);
+ assert.ok(catchUp(session,1000+plan.seconds*1000));
+ db.history.unshift({id:session.stamp,date:session.date,type:'hip',seconds:plan.seconds,items:Object.entries(session.results).map(([id,status])=>({id,status}))});
+ db.session=null;
+ const [row]=parseLocal(JSON.stringify(db)).history;
+ assert.deepEqual(row.items,plan.items.map(({id})=>({id,status:'timer'})));
+});
+
 test('rest pause retains the phase identity and describes the resume action',()=>{
  const s=at('rest');togglePause(s,1000);const v=sessionView(s,1000);
  assert.equal(v.title,'Отдых');assert.ok(v.paused);

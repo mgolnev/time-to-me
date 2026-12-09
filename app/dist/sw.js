@@ -53,7 +53,7 @@ const SHELL = [
   "./img/side-plank.webp",
   "./img/plank.webp"
 ];
-const CACHE = 'vremya-shell-20261209-cloud-optimized-1';
+const CACHE = 'vremya-shell-20261209-full-1';
 const indexURL = new URL('./index.html', self.location).href;
 const urls = new Set(SHELL.map(file=>new URL(file,self.location).href));
 self.addEventListener('install', event=>{

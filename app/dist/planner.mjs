@@ -1,7 +1,7 @@
-import {PROGRAM,PADEL,dateKey,shift} from './program.mjs';
+import {PROGRAM,PADEL,STRENGTH_SLOTS,dateKey,shift} from './program.mjs';
 import {isPartial,isTraining,hasEffort as occurred} from './progress.mjs';
 export {hasEffort as occurred} from './progress.mjs';
-export const strength=type=>['lower','upper','home'].includes(type);
+export const strength=type=>type==='home'||STRENGTH_SLOTS.some(slot=>slot.id===type);
 const heavy=type=>strength(type)||PADEL.includes(type);
 const gap=(a,b)=>Math.round((Date.parse(a+'T12:00:00Z')-Date.parse(b+'T12:00:00Z'))/86400000);
 export const completedOn=(db,type,date)=>db.history.some(row=>row.type===type&&row.date===date&&!isPartial(row));

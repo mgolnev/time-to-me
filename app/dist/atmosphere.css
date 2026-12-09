@@ -532,6 +532,8 @@ body.at-home {background:#284333}
 @media (max-width:360px) {
  .unified-day.is-reflection .reflection-copy {padding-top:116px}
  .unified-day .practice-focus {gap:10px}
+ .unified-day .day-stage .program-picker {left:16px;right:16px;gap:6px}
+ .unified-day .day-stage .program-picker .quiet {font-size:.77rem}
 }
 
 /* Small illustrated keepsakes, with the same warm light as the panorama. */

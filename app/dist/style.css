@@ -113,6 +113,8 @@ input[type="checkbox"] {accent-color:var(--pine);width:20px;height:20px;flex-shr
 .library-card strong {display:block;margin-bottom:5px;line-height:1.23}
 .plate {background:white}
 .plate img {width:100%;height:100%;object-fit:contain;object-position:center}
+.plate-symbol {display:grid;place-items:center;color:var(--pine-dark)}
+.plate-symbol .icon {width:48px;height:48px;opacity:.65}
 .library-card .plate {height:155px;padding:11px;border-bottom:1px solid var(--border)}
 .filter-bar {display:grid;grid-template-columns:1fr minmax(155px,220px);gap:10px}
 dialog {width:min(calc(100% - 24px),640px);max-height:min(90dvh,850px);padding:0;border:1px solid var(--border);border-radius:22px;color:var(--ink);background:white;overscroll-behavior:contain}

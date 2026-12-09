@@ -1,5 +1,5 @@
-import {PROGRAM} from './program.mjs';
-import {action,plate,escapeHTML as e,hhmm} from './ui.mjs';
+import {BY_ID,PROGRAM} from './program.mjs';
+import {action,duration,plate,escapeHTML as e,hhmm} from './ui.mjs';
 
 const sides={left:'Левая сторона',right:'Правая сторона'};
 export const secondsLeft=(s,now=Date.now())=>Math.max(0,Math.ceil((s.paused??(s.deadline-now))/1000));
@@ -22,8 +22,9 @@ export function sessionView(s,now=Date.now()) {
   return {phase,item,left,rest,paused,nextWork,upcoming,remaining,progress,title,instruction,advanceLabel,nextLabel};
 }
 export function shownDose(item) {
-  if (!item.editedAmount && item.sets===(item.stretch&&item.id!=='child'?2:1)) return item.dose;
+  if (!item.editedAmount && item.sets===(BY_ID[item.id]?.sets??1)) return item.dose;
   const suffix=item.bilateral?(item.weight?' на руку':' на сторону'):'';
+  if (item.mode==='timed') return (item.sets>1?item.sets+' × ':'')+duration(item.amount);
   if (item.mode==='hold') return item.sets+' × '+item.amount+' сек.'+suffix;
   if (item.mode==='breaths') return item.amount+' дыхательных циклов';
   if (item.mode==='isometric') return item.amount+' × '+item.holdEach+' сек.'+suffix;
@@ -31,6 +32,7 @@ export function shownDose(item) {
 }
 export function workDetail(s,phase,item) {
   if (item.mode==='hold') return 'Удерживай положение';
+  if (item.mode==='timed') return 'Двигайся в комфортном темпе';
   if (item.mode==='isometric') {
     const span=item.holdEach+3;
     const passed=Math.min(item.seconds-1,Math.max(0,item.seconds-secondsLeft(s)));
@@ -46,8 +48,9 @@ export function runner(s,settings) {
   const setLabel='Подход '+phase.set+' из '+item.sets;
   const side=phase.side?sides[phase.side]:'';
   const audioOn=settings.sounds||(!settings.music&&settings.voice);
+  const guide=rest&&v.upcoming?v.upcoming:item;
   const preview=rest&&v.upcoming?'<aside class="runner-next runner-plate" aria-labelledby="next-exercise-name"><p class="next-kicker">Далее · '+(phase.kind==='between'?'подход '+v.nextWork.set:'упражнение '+(v.nextWork.index+1))+'</p><div class="next-layout">'+plate(v.upcoming,'next-plate')+'<div class="next-copy"><h3 id="next-exercise-name">'+e(v.upcoming.name)+'</h3><p class="next-dose">'+e(shownDose(v.upcoming))+'</p>'+(v.nextWork.side?'<p class="next-side">'+sides[v.nextWork.side]+'</p>':'')+'</div></div></aside>':'';
-  const detail=!paused&&phase.kind==='work'&&item.mode==='isometric'?workDetail(s,phase,item):'';
+  const detail=!paused&&phase.kind==='work'&&['isometric','timed'].includes(item.mode)?workDetail(s,phase,item):'';
   return '<header class="session-top">'+action('leave-session','Выйти',{glyph:'close'})+'<h1>'+e(PROGRAM[s.id].name)+'</h1>'+action('session-audio',audioOn?'Сигналы':'Без звука',{glyph:audioOn?'sound':'mute',attrs:'aria-label="Настроить звук"'})+'</header>'+
     '<div class="session-overview"><span>'+context+'</span><span id="session-remaining">До конца ≈ '+hhmm(v.remaining)+'</span></div>'+
     '<div class="track" role="progressbar" aria-label="Прогресс тренировки" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+v.progress+'"><div style="width:'+v.progress+'%"></div></div>'+
@@ -60,6 +63,6 @@ export function runner(s,settings) {
     '<div class="phase-track" aria-hidden="true"><div id="phase-fill" style="width:'+Math.min(100,v.left/phase.seconds*100)+'%"></div></div>'+
     '<div class="runner-controls">'+action('pause',paused?(rest?'Продолжить отдых':'Продолжить'):'Пауза',{style:'button',glyph:paused?'play':'pause'})+action('advance',v.advanceLabel,{style:'button outline'})+'</div>'+
     (rest?'<div class="rest-extra">'+action('extra','+15 сек. отдыха',{value:15})+'</div>':'')+
-    '<details class="runner-more"><summary>'+(rest?'Техника следующего упражнения':'Техника и настройки')+'</summary><div class="runner-technique"><p>'+e((rest?v.upcoming:item)?.technique||item.technique)+'</p><p>'+e((rest?v.upcoming:item)?.avoid||item.avoid)+'</p></div>'+
+    '<details class="runner-more"><summary>'+(rest?'Техника следующего упражнения':'Техника и настройки')+'</summary><div class="runner-technique"><p>'+e(guide.technique)+'</p>'+(guide.sideCue?'<p>'+e(guide.sideCue)+'</p>':'')+'<p>'+e(guide.avoid)+'</p></div>'+
     '<div class="runner-secondary">'+action('skip','Пропустить',{attrs:rest?'disabled':''})+(!rest?action('extra','+15 сек.',{value:15}):'')+action('previous','Назад',{attrs:phase.index===0&&!rest?'disabled':''})+action('session-rest','Время отдыха')+'</div></details></section></div>';
 }

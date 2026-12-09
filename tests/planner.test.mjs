@@ -37,6 +37,20 @@ test('actual unplanned work and padel move future strength rather than adding a 
  assert.equal(days.get('2026-12-13').find(row=>row.type==='lower').automatic,true);
  assert.ok(!days.get('2026-12-12').some(row=>row.type==='morning'));
 });
+test('the optional hip program stays out of automatic rotation and reserves recovery when planned or recorded',()=>{
+ const db=empty();
+ const tomorrow='2026-12-09';
+ const hasAutomaticStrength=rows=>rows.some(row=>row.automatic&&['hip','lower','upper'].includes(row.type));
+ assert.ok([...schedule(db,date,'2026-12-20',date).values()].every(rows=>rows.every(row=>row.type!=='hip')));
+ db.events.push({id:'hip-plan',date,type:'hip'});
+ assert.equal(dayPlan(db,date,date).find(row=>row.type==='hip').status,'planned');
+ assert.ok(!hasAutomaticStrength(dayPlan(db,date,date)));
+ assert.ok(!hasAutomaticStrength(dayPlan(db,tomorrow,date)));
+ db.events=[];
+ db.history.push({id:'hip-fact',date,type:'hip',seconds:900});
+ assert.ok(!hasAutomaticStrength(dayPlan(db,tomorrow,tomorrow)));
+ assert.equal(lifetimeTotals(db.history,tomorrow).seconds,900);
+});
 test('partial effort is tracked without pretending a full session was completed',()=>{
  const db=empty();db.history=[{id:'p',date,type:'upper',seconds:120,stopped:true,items:[{id:'push',status:'partial'}]}];
  const day=habitDays(db.history,date).at(-1);assert.equal(day.count,0);assert.equal(day.partial,1);

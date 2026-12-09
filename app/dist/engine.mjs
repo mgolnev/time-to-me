@@ -11,7 +11,7 @@ export function workoutItems(id, settings) {
     const sets = options.sets ?? exercise.sets ?? 1;
     const repSeconds = settings.down + settings.up + (exercise.holdEach || 0);
     const seconds = ({
-      reps:amount * repSeconds, breaths:amount * 9, hold:amount,
+      reps:amount * repSeconds, breaths:amount * 9, hold:amount, timed:amount,
       isometric:amount * exercise.holdEach + (amount - 1) * 3
     })[exercise.mode];
     return {...exercise, amount, sets, seconds, editedAmount:options.amount !== undefined, disabled:options.disabled === true};

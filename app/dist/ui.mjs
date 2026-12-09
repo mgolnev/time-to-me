@@ -47,10 +47,11 @@ export const submit = name => '<button class="button" type="submit">'+e(name)+'<
 export const heading = (name, text='', controls='') => '<div class="page-heading"><div><h1>'+e(name)+'</h1>'+(text?'<p class="muted">'+e(text)+'</p>':'')+'</div>'+controls+'</div>';
 export const section = (name, control='') => '<div class="section-title"><h2>'+e(name)+'</h2>'+control+'</div>';
 export const link = (slug, text, style='text-button') => '<a href="#'+slug+'" class="'+style+'">'+e(text)+'</a>';
-export const plate = (item, css='', lazy=false) => '<div class="plate '+css+'"><img src="./img/'+item.id+'.webp" alt="'+e('Положение тела: '+item.name)+'" '+(lazy?'loading="lazy"':'')+'></div>';
+export const plate = (item, css='', lazy=false) => '<div class="plate '+css+(item.illustration===false?' plate-symbol':'')+'">'+
+  (item.illustration===false?icon('activity'):'<img src="./img/'+(item.illustration||item.id)+'.webp" alt="'+e('Положение тела: '+item.name)+'" '+(lazy?'loading="lazy"':'')+'>')+'</div>';
 export const category = (glyph,theme='',small=false) => '<div class="category '+theme+(small?' small':'')+'">'+icon(glyph)+'</div>';
 export const typeIcon = type => PROGRAM[type]?.icon || (PADEL.includes(type)?'racket':type==='home'?'activity':'heart');
-const planTypeIcon = type => PADEL.includes(type)?'racket':['lower','upper','home'].includes(type)?'dumbbell':type==='morning'?'sun':type==='recovery'?'stretch':type==='rest'?'moon':'heart';
+const planTypeIcon = type => PADEL.includes(type)?'racket':strength(type)?'dumbbell':type==='morning'?'sun':type==='recovery'?'stretch':type==='rest'?'moon':'heart';
 export const dateInput = (name,label,value) => field(label,'<input required type="date" name="'+name+'" value="'+e(value)+'">');
 export const field = (label,control,wide=false) => '<label class="field'+(wide?' wide':'')+'"><span>'+e(label)+'</span>'+control+'</label>';
 export const numberInput = (name,value,min,max,step=1) => '<input type="number" inputmode="'+(step===1?'numeric':'decimal')+'" name="'+e(name)+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+e(value)+'">';
@@ -69,7 +70,7 @@ export function navigation(current) {
   }).join('');
 }
 function eventLine(row, log=false, controls='',plan=false) {
-  const theme=PADEL.includes(row.type)?'sport':['lower','upper','home'].includes(row.type)?'strength':row.type==='morning'?'morning':'restore';
+  const theme=PADEL.includes(row.type)?'sport':strength(row.type)?'strength':row.type==='morning'?'morning':'restore';
   return '<div class="event-line '+(row.fact?'is-fact':'is-planned')+'">'+category(plan?planTypeIcon(row.type):typeIcon(row.type),plan?theme:PADEL.includes(row.type)?'sand':'',true)+'<div class="event-main"><strong>'+e(EVENT_TYPES[row.type])+'</strong>'+(eventMeta(row)?'<p class="meta">'+e(eventMeta(row))+'</p>':'')+(row.note?'<p class="meta event-note">'+e(row.note)+'</p>':'')+'</div>'+(log?'<span class="tag">'+icon('check')+'Записано</span>':controls)+'</div>';
 }
 const sessionDone = (db,id,date) => db.history.some(row => row.date===date && row.type===id && !isPartial(row));
@@ -168,7 +169,7 @@ export function todayView(db,today,selectedProgram=null,saved=true) {
   return '<div class="day-page panorama-page unified-day'+(reflection?' is-reflection':'')+'"><section class="day-stage">'+heading(dateText(today,{weekday:'long'}).replace(/^./,letter=>letter.toLocaleUpperCase('ru')),dateText(today,{day:'numeric',month:'long'}))+
     '<article class="hero program-card practice-scene" id="program-current" aria-live="polite">'+practiceContent(db,today,selectedProgram,saved)+'</article>'+
     '<div class="program-picker" role="group" aria-label="Выбрать занятие">'+PROGRAMS.map(program=>
-      action('select-program',program.id==='upper'?'Верх тела':programName(program.id),{value:program.id,attrs:'aria-controls="program-current" aria-pressed="'+(program.id===effective&&(selectedProgram!==null||!reflection))+'"'})).join('')+'</div></section>'+
+      action('select-program',program.id==='morning'?programName(program.id):program.short,{value:program.id,attrs:'aria-controls="program-current" aria-pressed="'+(program.id===effective&&(selectedProgram!==null||!reflection))+'"'})).join('')+'</div></section>'+
     habitView(db.history,today,{home:true})+
     (!reflection?'<section class="day-next"><p class="eyebrow">'+e(nextWhen(next,today))+'</p><h2>'+e(programName(next.type))+'</h2></section>':'')+
     '<footer class="day-footer">'+link('settings','Настройки','text-button')+'</footer></div>';
