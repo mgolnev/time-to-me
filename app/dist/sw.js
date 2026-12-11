@@ -65,7 +65,7 @@ const SHELL = [
   "./img/side-plank.webp",
   "./img/plank.webp"
 ];
-const CACHE = 'vremya-shell-20261211-daylight';
+const CACHE = 'vremya-shell-20261211-daylight-fetch-context';
 const indexURL = new URL('./index.html', self.location).href;
 const urls = new Set(SHELL.map(file=>new URL(file,self.location).href));
 self.addEventListener('install', event=>{

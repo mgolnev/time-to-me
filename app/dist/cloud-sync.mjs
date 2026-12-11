@@ -10,6 +10,8 @@ const makeKey=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Ar
 export class CloudJournal {
   constructor({storage,fetcher=globalThis.fetch,read,apply,onStatus=()=>{},cache=journalCache(storage),shared=false,importLocal=true,legacyKey=null}) {
     Object.assign(this,{storage,fetcher,read,apply,onStatus,cache,shared,importLocal,legacyKey});
+    // Native browser fetch requires its Window/Worker receiver, not this journal.
+    this.fetcher=fetcher.bind(globalThis);
     this.initialLocal=snapshot(read());
     this.meta={};this.dirty=true;this.generation=0;this.active=false;this.busy=null;this.timer=null;this.status='Подключение журнала…';
     let saved;
