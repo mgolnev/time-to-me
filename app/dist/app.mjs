@@ -57,7 +57,11 @@ const route=()=>{
 function refreshHomeScene() {
   const now=new Date();
   const scene=homeSceneAt(now);
-  if (root.dataset.homeScene!==scene) root.dataset.homeScene=scene;
+  const page=document.documentElement;
+  if (page.dataset.homeScene!==scene) {
+    page.dataset.homeScene=scene;
+    document.querySelector('meta[name="theme-color"]').content=getComputedStyle(page).backgroundColor;
+  }
   clearTimeout(homeSceneTimer);
   homeSceneTimer=setTimeout(refreshHomeScene,60_000-now.getTime()%60_000);
 }
