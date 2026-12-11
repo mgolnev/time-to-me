@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {habitDays,nextPractice,todayPractice,dayStory} from '../app/dist/habits.mjs';
-import {habitView,settingsView,todayView,practiceContent} from '../app/dist/ui.mjs';
+import {habitView,settingsView,todayView,practiceContent,homeSceneAt} from '../app/dist/ui.mjs';
 import {freshDB} from '../app/dist/store.mjs';
 test('chart uses seven actual dates and excludes partial and unrelated entries',()=>{
  const rows=[{date:'2026-12-08',type:'morning'},{date:'2026-12-08',type:'upper'},{date:'2026-12-07',type:'lower',stopped:true},{date:'2026-12-08',type:'recovery'},{date:'2026-12-01',type:'morning'}];
@@ -44,6 +44,22 @@ test('home has one continuous scene and no horizontal carousel',()=>{
  const html=todayView(freshDB(),'2026-12-08','upper');
  assert.ok(!html.includes('program-carousel'));assert.equal((html.match(/<article/g)||[]).length,1);
  assert.ok(html.includes('Верх тела и пресс'));assert.ok(html.includes('data-value="upper"'));
+});
+
+test('home background changes at each Moscow time boundary and stays dark past midnight',()=>{
+ const boundaries=[
+  ['2026-12-11T02:00:00Z','night','dawn'],
+  ['2026-12-11T05:00:00Z','dawn','morning'],
+  ['2026-12-11T08:00:00Z','morning','day'],
+  ['2026-12-11T14:00:00Z','day','sunset'],
+  ['2026-12-11T18:00:00Z','sunset','night'],
+  ['2026-12-11T21:00:00Z','night','night'],
+ ];
+ for (const [timestamp,before,after] of boundaries) {
+  const date=new Date(timestamp);
+  assert.equal(homeSceneAt(new Date(date.getTime()-1)),before,timestamp);
+  assert.equal(homeSceneAt(date),after,timestamp);
+ }
 });
 
 test('today reflects the actual day, including partial time without calling it complete',()=>{

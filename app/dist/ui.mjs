@@ -39,6 +39,16 @@ export const icon = name => '<svg class="icon" aria-hidden="true" viewBox="0 0 2
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const e = escapeHTML;
 export const dateText = (date, options={day:'numeric',month:'long'}) => new Intl.DateTimeFormat('ru-RU',{...options,timeZone:'Europe/Moscow'}).format(dateOf(date));
+
+const homeSceneClock = new Intl.DateTimeFormat('ru-RU',{hour:'numeric',hourCycle:'h23',timeZone:'Europe/Moscow'});
+export function homeSceneAt(date = new Date()) {
+  const hour=Number(homeSceneClock.format(date));
+  if (hour<5||hour>=21) return 'night';
+  if (hour<8) return 'dawn';
+  if (hour<11) return 'morning';
+  if (hour<17) return 'day';
+  return 'sunset';
+}
 export const duration = seconds => seconds >= 60 ? Math.floor(seconds/60)+' мин'+(seconds%60?' '+seconds%60+' сек':'') : seconds+' сек';
 export const hhmm = seconds => String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
 export const choose = (value, label, current) => '<option value="'+e(value)+'"'+(String(value)===String(current)?' selected':'')+'>'+e(label)+'</option>';

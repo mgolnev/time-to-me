@@ -8,7 +8,7 @@ import {isPartial} from './progress.mjs';
 import {STORAGE_KEY,mergeState,appendActivity,parseLocal,normalizeBackup,sanitizeSettings,uid,validDate} from './store.mjs';
 import {
   action,field,plate,heading,link,icon,escapeHTML as e,navigation,duration,hhmm,dateOf,
-  todayView,libraryView,libraryCards,exerciseView,calendarView,planForm,eventForm,journalView,progressView,settingsView,
+  todayView,homeSceneAt,libraryView,libraryCards,exerciseView,calendarView,planForm,eventForm,journalView,progressView,settingsView,
   restChoices,submit,audioControls
 } from './ui.mjs';
 
@@ -18,6 +18,7 @@ const mobile=document.querySelector('#mobile-nav');
 const modal=document.querySelector('#dialog');
 const toast=document.querySelector('#toast');
 let toastTimer;
+let homeSceneTimer;
 let unavailable=false;
 let cloud=null;
 let cloudStatus='Подключение журнала…';
@@ -53,6 +54,13 @@ const route=()=>{
   const key=location.hash.slice(1);
   return key==='summary'?'today':ROUTES.includes(key)?key:'today';
 };
+function refreshHomeScene() {
+  const now=new Date();
+  const scene=homeSceneAt(now);
+  if (root.dataset.homeScene!==scene) root.dataset.homeScene=scene;
+  clearTimeout(homeSceneTimer);
+  homeSceneTimer=setTimeout(refreshHomeScene,60_000-now.getTime()%60_000);
+}
 function notice(message) {
   clearTimeout(toastTimer);
   toast.textContent=message;
@@ -544,10 +552,10 @@ window.addEventListener('hashchange',()=>{
   sync();
 });
 document.addEventListener('visibilitychange',()=>{
-  if (document.visibilityState==='visible') {sync();void cloud?.sync();}
+  if (document.visibilityState==='visible') {refreshHomeScene();sync();void cloud?.sync();}
   setWake();
 });
-window.addEventListener('pageshow',()=>{sync();void cloud?.sync();});
+window.addEventListener('pageshow',()=>{refreshHomeScene();sync();void cloud?.sync();});
 window.addEventListener('online',()=>void cloud?.sync());
 window.addEventListener('storage',event=>{
   if (event.key!==STORAGE_KEY||!event.newValue) return;
@@ -561,6 +569,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 if(location.hash==='#summary') history.replaceState(null,'','#today');
+refreshHomeScene();
 render();
 sync();
 setInterval(sync,200);

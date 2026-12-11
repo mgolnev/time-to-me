@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {openCloudStore} from './cloud-store.mjs';
 import {cloudAPI} from './cloud-api.mjs';
 
-const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
+const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
 export async function createAppServer({dataDir=process.env.DATA_DIR||'/data/time-to-me'}={}) {
   if(!isAbsolute(dataDir)) throw new Error('DATA_DIR must be an absolute persistent path.');
   await mkdir(dataDir,{recursive:true});

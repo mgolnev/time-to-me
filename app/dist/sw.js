@@ -2,6 +2,8 @@ const SHELL = [
   "./index.html",
   "./style.css",
   "./atmosphere.css",
+  "./fonts/source-serif-4-cyrillic.woff2",
+  "./fonts/source-serif-4-latin.woff2",
   "./img/landscape-hills.svg",
   "./img/paper-grain.svg",
   "./app.mjs",
@@ -25,6 +27,16 @@ const SHELL = [
   "./img/app-icon-v2-192.png",
   "./img/app-icon-v2-512.png",
   "./img/wellness-v1.webp",
+  "./img/home-dawn.webp",
+  "./img/home-morning.webp",
+  "./img/home-day.webp",
+  "./img/home-sunset.webp",
+  "./img/home-night.webp",
+  "./img/home-dawn-portrait.webp",
+  "./img/home-morning-portrait.webp",
+  "./img/home-day-portrait.webp",
+  "./img/home-sunset-portrait.webp",
+  "./img/home-night-portrait.webp",
   "./img/hero.webp",
   "./img/icon-192.png",
   "./img/icon-512.png",
@@ -53,7 +65,7 @@ const SHELL = [
   "./img/side-plank.webp",
   "./img/plank.webp"
 ];
-const CACHE = 'vremya-shell-20261209-shared-compact-2';
+const CACHE = 'vremya-shell-20261211-daylight';
 const indexURL = new URL('./index.html', self.location).href;
 const urls = new Set(SHELL.map(file=>new URL(file,self.location).href));
 self.addEventListener('install', event=>{
