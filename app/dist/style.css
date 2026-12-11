@@ -76,8 +76,31 @@
   --plate-filter: grayscale(1) invert(1) brightness(.78);
   --plate-blend: screen;
 }
-:root[data-home-scene="dawn"] {--shadow-tone: 265 15%}
-:root[data-home-scene="night"] {--shadow-tone: 218 23%}
+:root[data-home-scene="dawn"] {
+  --shadow-tone: 258 18%;
+  --ink: #f3ebf2;
+  --muted: #d3c3d2;
+  --subtle: #c3afc3;
+  --amber: #dfa8a2;
+  --amber-light: #f1c4b8;
+  --amber-hover: #edb9ad;
+  --amber-ink: #e6b9b8;
+  --focus: #f1c4b8;
+  --slate-ink: #e4d7e4;
+}
+:root[data-home-scene="morning"] {
+  --paper: 38 39% 87%;
+  --surface: #f6ead8;
+  --surface-raised: #efe2ce;
+  --surface-hover: #e8d7bd;
+  --sand: #e9d4b4;
+  --border: #cbb394;
+  --border-strong: #a17d58;
+  --amber: #e9ae69;
+  --amber-light: #f6d29d;
+  --amber-hover: #edbd80;
+  --amber-ink: #80501f;
+}
 :root[data-home-scene="day"] {
   --paper: 175 12% 87%;
   --surface: #e8ede7;
@@ -89,6 +112,39 @@
   --sand: #d1dcd6;
   --border: #aab8ae;
   --border-strong: #71847b;
+  --amber: #a4c6b5;
+  --amber-light: #c9e2d3;
+  --amber-hover: #b6d6c5;
+  --amber-ink: #315d50;
+  --on-amber: #1f3530;
+  --espresso: #315348;
+  --espresso-soft: #426a5a;
+  --focus: #315d50;
+}
+:root[data-home-scene="sunset"] {
+  --shadow-tone: 13 27%;
+  --ink: #f9ece2;
+  --muted: #dec1b2;
+  --subtle: #cfac9b;
+  --amber: #df9259;
+  --amber-light: #f4ba84;
+  --amber-hover: #ecaa73;
+  --amber-ink: #efb78e;
+  --focus: #f4ba84;
+  --slate-ink: #ead4c7;
+}
+:root[data-home-scene="night"] {
+  --shadow-tone: 218 23%;
+  --ink: #e8edf2;
+  --muted: #bac9d6;
+  --subtle: #acbfce;
+  --amber: #9eb9c4;
+  --amber-light: #c5d6d7;
+  --amber-hover: #b2cbd0;
+  --amber-ink: #b9d1db;
+  --on-amber: #1f3038;
+  --focus: #c5d6d7;
+  --slate-ink: #d1dce5;
 }
 * {box-sizing:border-box}
 body {margin:0;min-width:0}
