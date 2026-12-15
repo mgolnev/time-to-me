@@ -319,7 +319,7 @@ details > summary:hover {text-decoration:underline}
   .top-nav {display:none}
   .site-header-inner {height:58px;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
   .site-header .brand-mark {width:34px;height:34px;border-radius:10px}
-  .mobile-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:4;background:var(--surface);border-top:1px solid var(--border);padding:5px max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))}
+  .mobile-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:4;background:var(--surface);border-top:1px solid var(--border);padding:5px max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))}
   .mobile-nav .nav-link {display:flex;flex-direction:column;gap:3px;padding:4px 0;font-size:.73rem;line-height:1.1}
   .mobile-nav .nav-link .icon {width:20px;height:20px}
   .shell {padding:19px max(14px,env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
@@ -537,7 +537,7 @@ button,a,input,select,summary {touch-action:manipulation;-webkit-tap-highlight-c
 .runner-technique p {text-wrap:pretty;overflow-wrap:break-word}
 
 /* No duplicate masthead: navigation stays at thumb height on every screen. */
-.mobile-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:4;background:var(--surface-raised);border-top:1px solid var(--border);padding:5px max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));backdrop-filter:blur(14px)}
+.mobile-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:4;background:var(--surface-raised);border-top:1px solid var(--border);padding:5px max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));backdrop-filter:blur(14px)}
 .mobile-nav .nav-link {flex-direction:column;gap:3px;font-size:.74rem;min-height:49px;justify-self:stretch}
 .shell {padding-top:max(24px,env(safe-area-inset-top));padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 

@@ -14,7 +14,7 @@ node server.mjs
 
 Dockerfile и amvera.yml должны лежать в корне вместе с server.mjs и dist/. Порт контейнера — 8080. Переменные SITE_USER и SITE_PASSWORD больше не используются. Секреты и локальные файлы с паролями не входят в комплект загрузки.
 
-Из родительского каталога `python3 scripts/package-amvera.py` создаёт четырёхфайловый комплект amvera-upload/ для интерфейса Amvera. Dockerfile в этом комплекте распаковывает dist.tar.gz при сборке.
+Из родительского каталога `python3 scripts/package-amvera.py` создаёт четырёхфайловый комплект amvera-upload/ для интерфейса Amvera. Dockerfile распаковывает dist.tar.gz в /app: архив содержит каталог dist/, cloud-store.mjs, cloud-api.mjs и entrypoint.sh. При запуске entrypoint создаёт доступный пользователю node каталог /data/time-to-me для постоянного журнала. Проверка упаковки не запускает деплой.
 
 ## iPhone
 

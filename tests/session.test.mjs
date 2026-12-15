@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildPlan,startSession,advance,togglePause,addTime,catchUp,restartPhase} from '../app/dist/engine.mjs';
-import {sessionView,runner} from '../app/dist/session-view.mjs';
-import {DEFAULT_SETTINGS} from '../app/dist/program.mjs';
+import {buildPlan,startSession,advance,togglePause,addTime,catchUp,restartPhase,skipExercise} from '../app/dist/engine.mjs';
+import {sessionView,runner,workDetail} from '../app/dist/session-view.mjs';
+import {DEFAULT_SETTINGS,FOOT_IDS,PROGRAM} from '../app/dist/program.mjs';
 import {freshDB,parseLocal} from '../app/dist/store.mjs';
+import {applyChanges,makeChanges,normalizeChange} from '../app/dist/sync-model.mjs';
+import {isPartial,progressSummary} from '../app/dist/progress.mjs';
 const settings=structuredClone(DEFAULT_SETTINGS);
 const make=()=>startSession('upper',buildPlan('upper',settings),'test','2026-12-08',1000);
 function at(kind){const s=make();s.cursor=s.phases.findIndex(p=>p.kind===kind);assert.ok(s.cursor>=0);s.deadline=16000;return s;}
@@ -94,4 +96,68 @@ test('restarting a phase restores its timer without losing completed work or lea
    if(paused) {togglePause(s,9000);assert.equal(sessionView(s,9000).left,s.phases[cursor].seconds);}
   }
  }
+});
+
+test('morning 1.4 appends the enabled foot stretches in order with the prescribed doses',()=>{
+ const plan=buildPlan('morning',settings);
+ assert.equal(PROGRAM.morning.time,'08:00');
+ assert.deepEqual(plan.items.map(item=>item.id),[
+  'breathing','tilt-floor','tilt-wall','cat-cow','book','hip-flexor','quad','child',...FOOT_IDS.slice(0,4)
+ ]);
+ const footWork=plan.phases.filter(phase=>phase.kind==='work'&&FOOT_IDS.includes(plan.items[phase.index].id));
+ const dose=id=>footWork.filter(phase=>plan.items[phase.index].id===id).map(phase=>[phase.side,phase.seconds]);
+ assert.deepEqual(dose('plantar-fascia'),[['left',20],['right',20],['left',20],['right',20],['left',20],['right',20]]);
+ assert.deepEqual(dose('heel-sit'),[[null,20],[null,20]]);
+ for (const id of ['calf-stretch','soleus-stretch']) assert.deepEqual(dose(id),[['left',30],['right',30]]);
+ assert.equal(plan.seconds,1047);
+ for (const id of ['lower','upper','hip']) assert.ok(buildPlan(id,settings).items.every(item=>!FOOT_IDS.includes(item.id)));
+});
+
+test('enabled strengthening, dosage edits and dynamic counters survive journal sync',()=>{
+ const base=freshDB();
+ const draft=structuredClone(base);
+ draft.settings.overrides={
+  'heel-sit':{disabled:true},'calf-stretch':{amount:25,sets:2},
+  'short-foot':{disabled:false},'toe-yoga':{disabled:false}
+ };
+ const synced=applyChanges(base,makeChanges(base,draft).map(normalizeChange));
+ const plan=buildPlan('morning',synced.settings);
+ assert.ok(!plan.items.some(item=>item.id==='heel-sit'));
+ assert.deepEqual(plan.phases.filter(phase=>phase.kind==='work'&&plan.items[phase.index].id==='calf-stretch')
+  .map(({seconds})=>seconds),[25,25,25,25]);
+ const session=startSession('morning',plan,'foot-timer','2026-12-11',1000);
+ function checkCounter(id,seconds,cues) {
+  const index=plan.items.findIndex(item=>item.id===id);
+  const sides=plan.phases.filter(phase=>phase.index===index&&phase.kind==='work');
+  assert.deepEqual(sides.map(p=>[p.side,p.seconds]),[['left',seconds],['right',seconds]]);
+  session.cursor=plan.phases.indexOf(sides[0]);
+  session.deadline=1000+seconds*1000;
+  for (const [elapsed,cue] of cues) assert.equal(workDetail(session,sides[0],plan.items[index],1000+elapsed*1000),cue);
+ }
+ checkCounter('short-foot',59,[[0,'Удерживай 5 с · 1 из 10'],[5,'Расслабься 1 с · 1 из 10'],[6,'Удерживай 5 с · 2 из 10'],[58,'Удерживай 1 с · 10 из 10']]);
+ checkCounter('toe-yoga',40,[[0,'Цикл 1 из 10'],[4,'Цикл 2 из 10'],[39,'Цикл 10 из 10']]);
+ assert.deepEqual(parseLocal(JSON.stringify({...synced,session})).session,session);
+});
+
+test('morning skips persist per exercise and earn progress after completed work',()=>{
+ const db=freshDB();
+ const plan=buildPlan('morning',db.settings);
+ const session=startSession('morning',plan,'morning-fact','2026-12-11',1000);
+ assert.equal(session.programVersion,'1.4');
+ while (session.ended===null) {
+  const current=session.phases[session.cursor];
+  if(current.kind==='prep'&&session.items[current.index].id==='heel-sit') skipExercise(session,session.deadline);
+  else advance(session,session.deadline);
+ }
+ assert.equal(session.results['heel-sit'],'skipped');
+ assert.equal(session.results['soleus-stretch'],'timer');
+ const row={id:session.stamp,type:session.id,date:session.date,programVersion:session.programVersion,
+  items:plan.items.map(({id})=>({id,status:session.results[id]}))};
+ const saved=normalizeChange({kind:'history',id:row.id,value:row}).value;
+ assert.deepEqual(saved,row);
+ assert.ok(!isPartial(saved));
+ assert.ok(progressSummary([saved],row.date).unlocked.has('first'));
+ assert.ok(isPartial({...saved,programVersion:undefined}));
+ assert.ok(isPartial({...saved,stopped:true}));
+ assert.ok(isPartial({...saved,items:[{id:'heel-sit',status:'skipped'}]}));
 });

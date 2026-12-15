@@ -1,4 +1,4 @@
-import {PADEL,PROGRAM,STRENGTH_SLOTS,shift,weekStart} from './program.mjs';
+import {MORNING_VERSION,PADEL,PROGRAM,STRENGTH_SLOTS,shift,weekStart} from './program.mjs';
 
 export const LEVELS = [
   {days:0,name:'Начало'},
@@ -21,6 +21,10 @@ export function isTraining(row) {
 }
 
 export function isPartial(row) {
+  if (row.type==='morning'&&row.programVersion===MORNING_VERSION&&row.items?.length) {
+    return Boolean(row.stopped||!row.items.some(item=>item.status==='timer')||
+      row.items.some(item=>item.status!=='timer'&&item.status!=='skipped'));
+  }
   return Boolean(row.stopped||row.items?.some(item=>item.status!=='timer'));
 }
 

@@ -3,13 +3,14 @@ import {emptyJournal} from './sync-model.mjs';
 import {PROGRAM,BY_ID,EVENT_TYPES,LABELS,REST_OPTIONS,dateKey} from './program.mjs';
 import {buildPlan,startSession,catchUp,advance,skipExercise,restartExercise,restartPhase,togglePause,addTime} from './engine.mjs';
 import {createSignals} from './audio.mjs';
+import {createBreathing} from './breathing.mjs';
 import {runner,sessionView,secondsLeft,workDetail} from './session-view.mjs';
 import {isPartial} from './progress.mjs';
 import {STORAGE_KEY,mergeState,appendActivity,parseLocal,normalizeBackup,sanitizeSettings,uid,validDate} from './store.mjs';
 import {
   action,field,plate,heading,link,icon,escapeHTML as e,navigation,duration,hhmm,dateOf,
   todayView,homeSceneAt,libraryView,libraryCards,exerciseView,calendarView,planForm,eventForm,journalView,progressView,settingsView,
-  restChoices,submit,audioControls
+  restChoices,submit,audioControls,morningForm
 } from './ui.mjs';
 
 const root=document.querySelector('#main');
@@ -47,7 +48,7 @@ let lastCue='';
 let lastPhase='';
 let renderedPhase='';
 let dayShown=today();
-const ROUTES=['today','calendar','library','journal','progress','settings','training'];
+const ROUTES=['today','calendar','library','journal','progress','settings','training','breathing','breathing-session','breathing-summary'];
 const sides={left:'Левая сторона',right:'Правая сторона'};
 const phaseNames={prep:'Подготовка',work:'Выполнение',side:'Смена стороны',rest:'Отдых',between:'Между подходами'};
 const route=()=>{
@@ -71,6 +72,10 @@ function notice(message) {
   toast.hidden=false;
   toastTimer=setTimeout(()=>{toast.hidden=true;},3800);
 }
+const breathing=createBreathing({read:()=>db,save,go,render,notice,modal:showModal,closeModal,pauseWorkout:()=>{
+  if(db.session?.paused===null)withSession(togglePause);
+  signals.stop();quietVoice();
+}});
 function save(replace=false) {
   try {
     const raw=localStorage.getItem(STORAGE_KEY);
@@ -137,7 +142,8 @@ async function testSignal(settings) {
   const confirm=document.querySelector('#audio-confirm');if(confirm)confirm.hidden=!audioTested;
 }
 async function setWake() {
-  const enabled=route()==='training'&&db.session&&db.session.paused===null&&db.settings.wake&&document.visibilityState==='visible';
+  const active=()=>route()==='training'&&db.session&&db.session.paused===null||route()==='breathing-session'&&breathing.running;
+  const enabled=active()&&db.settings.wake&&document.visibilityState==='visible';
   if (!enabled) {
     if (wakeLock) {
       const current=wakeLock;
@@ -152,12 +158,13 @@ async function setWake() {
     const lock=await navigator.wakeLock.request('screen');
     wakeLock=lock;
     lock.addEventListener('release',()=>{if (wakeLock===lock) wakeLock=null;},{once:true});
-    if (route()!=='training'||!db.session||db.session.paused!==null||!db.settings.wake||document.visibilityState!=='visible') {
+    if (!active()||!db.settings.wake||document.visibilityState!=='visible') {
       await lock.release();
     }
   } catch {} finally { wakePending=false; }
 }
 function start(id,eventId) {
+  breathing.pause();
   if (!Object.hasOwn(PROGRAM,id)) return;
   eventId??=db.events.find(row=>row.type===id&&row.date===today())?.id;
   if (db.session?.id===id) { handlers.resume();return; }
@@ -187,7 +194,7 @@ function finish(stopped=false,showResult=true) {
   const row={
     id:s.stamp,date:s.date,type:s.id,time:new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'}).format(s.started),
     seconds:Math.max(0,Math.min(86400,Math.round((now-s.started-s.pausedMs-activePause)/1000))),
-    stopped,items
+    stopped,items,...(s.programVersion?{programVersion:s.programVersion}:{})
   };
   db.session=null;
   recordActivity(row,s.eventId);
@@ -227,11 +234,13 @@ function render() {
   dayShown=today();
   document.body.classList.toggle('at-home',page==='today');
   document.body.classList.toggle('training',page==='training'&&!!db.session);
+  document.body.classList.toggle('breathing-active',page==='breathing-session'&&breathing.active);
   header.hidden=true;
   header.innerHTML='';
   mobile.innerHTML=navigation(page);
   let pageContent;
   switch (page) {
+    case 'breathing': case 'breathing-session': case 'breathing-summary': pageContent=breathing.view(page);break;
     case 'library': pageContent=libraryView(); break;
     case 'calendar': pageContent=calendarView(db,dateSelected,month,dayShown,root.querySelector('#month-calendar')?.open); break;
     case 'journal': pageContent=journalView(db); break;
@@ -246,6 +255,7 @@ function render() {
   }
   const storageNotice=unavailable?'<p class="notice attention" style="margin-bottom:12px">Хранение в этом браузере сейчас недоступно. Данные могут не пережить перезагрузку.</p>':'';
   root.innerHTML=storageNotice+(cloudLoading?'<div class="journal-loading" role="status">Открываем твой день…</div>':pageContent);
+  if(!cloudLoading)breathing.mounted();
   setWake();
 }
 function sync() {
@@ -273,7 +283,7 @@ function sync() {
   document.querySelector('#phase-fill').style.width=Math.min(100,view.left/phase.seconds*100)+'%';
   if (clock&&clock.textContent!==current) {
     clock.textContent=current;
-    if (phase.kind==='work'&&s.paused===null&&s.items[phase.index].mode==='isometric') document.querySelector('#timer-detail').textContent=workDetail(s,phase,s.items[phase.index]);
+    if (phase.kind==='work'&&s.paused===null) document.querySelector('#timer-detail').textContent=workDetail(s,phase,s.items[phase.index]);
   }
 }
 function withSession(callback) {
@@ -378,13 +388,17 @@ function selectProgram(id) {
   root.querySelector('[data-action="select-program"][data-value="'+id+'"]')?.focus({preventScroll:true});
 }
 const handlers = {
+  ...breathing.handlers,
+  'breath-plan-start'(id){breathing.fromPlan(id);},
   start,close() {closeModal();},resume() {
+    breathing.pause();
     closeModal();
     unlockSound();
     if(db.session?.paused!==null&&db.session) withSession(togglePause);
     go('training');
   },
   'select-program'(value) { selectProgram(value); },
+  'edit-morning'() {showModal('Состав зарядки · '+PROGRAM.morning.version,morningForm(db.settings));},
   'cal-day'(value) { dateSelected=value;month=value.slice(0,7);render(); },
   'cal-today'() { dateSelected=today();month=dateSelected.slice(0,7);render(); },
   'month-prev'() { chooseMonth(-1); },
@@ -447,7 +461,7 @@ const handlers = {
   import() {document.querySelector('#backup-file').click();},
   'import-confirm'() {
     if (!importData) return;
-    if (db.session) {closeModal();notice('Заверши текущую тренировку перед импортом.');return;}
+    if (db.session||breathing.active) {closeModal();notice('Заверши текущее занятие перед импортом.');return;}
     db=importData;
     importData=null;
     save(true);closeModal();render();notice('Резервная копия восстановлена');
@@ -496,6 +510,7 @@ document.addEventListener('click',event=>{
   if (Object.hasOwn(handlers,key)) handlers[key](button.dataset.value);
 });
 document.addEventListener('input',event=>{
+  if(event.target.id==='breath-volume')breathing.volume(event.target.value);
   if (['exercise-search','exercise-filter'].includes(event.target.id)) {
     document.querySelector('#library-list').innerHTML=libraryCards(document.querySelector('#exercise-search').value,document.querySelector('#exercise-filter').value);
   }
@@ -526,6 +541,28 @@ document.addEventListener('submit',event=>{
   }
   if (form.id==='event-form') writeRow(form,false);
   if (form.id==='history-form') writeRow(form,true);
+  if (form.id==='breath-rhythm-form')breathing.rhythm(form);
+  if (form.id==='morning-form') {
+    const settings=structuredClone(db.settings);
+    for (const id of PROGRAM.morning.ids) {
+      const {amount,sets=1,defaultDisabled=false}=BY_ID[id];
+      const override=settings.overrides[id]??={};
+      for (const [key,baseline] of [['amount',amount],['sets',sets]]) {
+        const control=form.elements.namedItem(key+':'+id);
+        if (control.value===control.defaultValue) continue;
+        if (control.valueAsNumber===baseline) delete override[key];
+        else override[key]=control.valueAsNumber;
+      }
+      const enabled=form.elements.namedItem('enabled:'+id);
+      if (enabled.checked!==enabled.defaultChecked) {
+        const disabled=!enabled.checked;
+        if (disabled===defaultDisabled) delete override.disabled;
+        else override.disabled=disabled;
+      }
+    }
+    db.settings=sanitizeSettings(settings);
+    save();closeModal();render();notice('Состав зарядки сохранён');
+  }
   if (form.id==='rest-form') {
     const seconds=Number(new FormData(form).get('rest'));
     closeModal();
@@ -546,6 +583,7 @@ document.addEventListener('submit',event=>{
   }
 });
 window.addEventListener('hashchange',()=>{
+  breathing.routeChanged();
   if(location.hash.startsWith('#connect=')) {location.reload();return;}
   if(location.hash==='#summary') history.replaceState(null,'','#today');
   closeModal();
@@ -556,9 +594,11 @@ window.addEventListener('hashchange',()=>{
   sync();
 });
 document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')breathing.pause();
   if (document.visibilityState==='visible') {refreshHomeScene();sync();void cloud?.sync();}
   setWake();
 });
+window.addEventListener('pagehide',()=>breathing.pagehide());
 window.addEventListener('pageshow',()=>{refreshHomeScene();sync();void cloud?.sync();});
 window.addEventListener('online',()=>void cloud?.sync());
 window.addEventListener('storage',event=>{

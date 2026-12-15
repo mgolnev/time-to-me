@@ -535,6 +535,25 @@ dialog {background:var(--bg);border:1px solid var(--border-strong);border-radius
 .unified-day .program-card .practice-focus .focus-title {font-weight:450;font-size:clamp(2.35rem,9.5vw,4rem);line-height:1.08;letter-spacing:-.025em;min-height:2.16em;max-width:none;margin:0;color:var(--ink)}
 .unified-day .practice-focus .practice-duration {margin:0}
 .unified-day .practice-focus .practice-actions {margin:0}
+.unified-day .practice-edit {justify-self:start;padding-inline:0;color:var(--muted);font-size:.87rem}
+.training .runner-skip {text-align:center}
+.training .phase-work .runner-skip .text-button {color:var(--muted)}
+.training .phase-work.is-paused .runner-skip .text-button {color:var(--slate-ink)}
+.runner-quick-technique {font-size:.9rem;line-height:1.45;text-wrap:pretty;margin:10px 0}
+.dose-edit {min-width:0;margin:0;padding:4px 12px 12px;border:1px solid var(--border);border-radius:16px}
+.dose-edit legend {padding:0 6px;font-weight:650}
+.dose-edit .switch {padding-block:4px}
+.dose-edit input[type="checkbox"] {width:22px;height:22px;min-height:0;margin:0}
+.morning-original summary {padding-top:0}
+#morning-form .stack {gap:8px}
+.morning-save {position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding-block:10px}
+@media (max-width:700px) and (max-height:740px) {
+ .training .phase-work.has-quick-skip .runner-heading {min-height:94px}
+ .training .phase-work.has-quick-skip:not(.is-paused) .runner-heading {padding-top:0}
+ .training .phase-work.has-quick-skip .runner-time {margin-block:8px}
+ .training .phase-work.has-quick-skip .runner-clock {font-size:4.7rem}
+ .training .phase-work.has-quick-skip .phase-track {margin-bottom:13px}
+}
 .unified-day .practice-complete {display:flex;align-items:center;gap:10px;font-size:.95rem;color:var(--muted)}
 .unified-day.is-reflection .reflection-copy {padding-top:calc(126px + env(safe-area-inset-top))}
 .unified-day.is-reflection .day-overview {width:100%;max-width:36rem}

@@ -4,6 +4,15 @@ import {CloudJournal,CLOUD_KEY} from '../app/dist/cloud-sync.mjs';
 import {openCloudStore} from '../app/cloud-store.mjs';
 import {freshDB} from '../app/dist/store.mjs';
 const empty=()=>({...freshDB(),events:[],history:[],session:null});
+test('an explicitly supplied browser fetch keeps its global receiver',async()=>{
+ const receivers=[];
+ const fetcher=function(){receivers.push(this);return Promise.resolve({ok:true,status:200,json:async()=>({protocol:2,revision:0})});};
+ const sync=new CloudJournal({storage:{getItem:()=>null,setItem(){}},fetcher,read:empty,apply(){},cache:{get:async()=>null,set:async()=>{}}});
+ try {
+  await sync.request('GET','a'.repeat(43));
+  assert.equal(receivers.length,1);assert.equal(receivers[0],globalThis);
+ } finally {sync.close();}
+});
 function browser(store,initial=empty()) {
  let data=initial,offline=false,intercept=null;
  const values=new Map(),storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};

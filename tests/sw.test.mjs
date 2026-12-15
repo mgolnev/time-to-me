@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 const source=await readFile(new URL('../app/dist/sw.js',import.meta.url),'utf8');
 async function activate(oldCaches) {
  const handlers={},deleted=[],navigated=[];let claimed=false,job;
- const tabs=['https://app.test/#today','https://app.test/#training','https://other.test/'];
+ const tabs=['https://app.test/#today','https://app.test/#training','https://app.test/#breathing-session','https://other.test/'];
  runInNewContext(source,{URL,Set,self:{location:new URL('https://app.test/sw.js'),addEventListener:(name,fn)=>{handlers[name]=fn;},clients:{claim:async()=>{claimed=true;},matchAll:async()=>tabs.map(url=>({url,navigate:async value=>{navigated.push(value);}}))}},caches:{keys:async()=>oldCaches,delete:async key=>deleted.push(key)}});
  handlers.activate({waitUntil:value=>{job=value;}});await job;return {deleted,navigated,claimed};
 }

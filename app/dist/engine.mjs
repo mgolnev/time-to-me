@@ -2,19 +2,25 @@ import {BY_ID, PROGRAM} from './program.mjs';
 
 export const PREP_SECONDS = 5;
 export const SIDE_SECONDS = 6;
+export const releaseSeconds = item => item.releaseSeconds ?? 3;
+
+export function configuredExercise(exercise, settings) {
+  const options = settings.overrides[exercise.id] || {};
+  const amount = options.amount ?? exercise.amount;
+  const sets = options.sets ?? exercise.sets ?? 1;
+  return {...exercise, amount, sets, editedAmount:options.amount !== undefined,
+    disabled:options.disabled ?? Boolean(exercise.defaultDisabled)};
+}
 
 export function workoutItems(id, settings) {
   return PROGRAM[id].ids.map(key => {
-    const exercise = BY_ID[key === 'clam' && settings.abduction ? 'abduction' : key];
-    const options = settings.overrides[exercise.id] || {};
-    const amount = options.amount ?? exercise.amount;
-    const sets = options.sets ?? exercise.sets ?? 1;
-    const repSeconds = settings.down + settings.up + (exercise.holdEach || 0);
+    const item = configuredExercise(BY_ID[key === 'clam' && settings.abduction ? 'abduction' : key],settings);
+    const repSeconds = settings.down + settings.up + (item.holdEach || 0);
     const seconds = ({
-      reps:amount * repSeconds, breaths:amount * 9, hold:amount, timed:amount,
-      isometric:amount * exercise.holdEach + (amount - 1) * 3
-    })[exercise.mode];
-    return {...exercise, amount, sets, seconds, editedAmount:options.amount !== undefined, disabled:options.disabled === true};
+      reps:item.amount * repSeconds, breaths:item.amount * 9, hold:item.amount, timed:item.amount,
+      isometric:item.amount * item.holdEach + (item.amount - 1) * releaseSeconds(item)
+    })[item.mode];
+    return {...item,seconds};
   }).filter(item => !item.disabled);
 }
 
@@ -42,6 +48,7 @@ export function buildPlan(id, settings) {
 export function startSession(id, plan, stamp, date, now) {
   return {
     id, stamp, date, items:plan.items, phases:plan.phases, cursor:0,
+    ...(PROGRAM[id].version?{programVersion:PROGRAM[id].version}:{}),
     deadline:now + plan.phases[0].seconds * 1000, paused:null, results:{},
     started:now, pausedMs:0, pauseAt:null, ended:null
   };

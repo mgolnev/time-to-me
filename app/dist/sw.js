@@ -48,6 +48,12 @@ const SHELL = [
   "./img/hip-flexor.webp",
   "./img/quad.webp",
   "./img/child.webp",
+  "./img/plantar-fascia.webp",
+  "./img/heel-sit.webp",
+  "./img/calf-stretch.webp",
+  "./img/soleus-stretch.webp",
+  "./img/short-foot.webp",
+  "./img/toe-yoga.webp",
   "./img/squat.webp",
   "./img/bridge.webp",
   "./img/hinge.webp",
@@ -65,7 +71,9 @@ const SHELL = [
   "./img/side-plank.webp",
   "./img/plank.webp"
 ];
-const CACHE = 'vremya-shell-20261211-five-scene-colors';
+SHELL.push('./breathing.css','./breathing.mjs','./breathing-model.mjs','./breathing-audio.mjs',
+  './img/breath-balance-v1.webp','./img/breath-relax-v1.webp','./img/breath-sleep-v1.webp','./img/breath-recover-v1.webp');
+const CACHE = 'vremya-shell-20261215-breathing-tiles-3';
 const indexURL = new URL('./index.html', self.location).href;
 const urls = new Set(SHELL.map(file=>new URL(file,self.location).href));
 self.addEventListener('install', event=>{
@@ -84,7 +92,7 @@ self.addEventListener('activate', event=>{
     // workout alone. Its result is saved locally and imported on the next load.
     if(previous.length) for(const client of await self.clients.matchAll({type:'window'})) {
       const url=new URL(client.url);
-      if(url.origin===self.location.origin&&url.hash!=='#training')await client.navigate(client.url).catch(()=>{});
+      if(url.origin===self.location.origin&&!['#training','#breathing-session'].includes(url.hash))await client.navigate(client.url).catch(()=>{});
     }
   })());
 });

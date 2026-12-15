@@ -1,4 +1,5 @@
-import {DEFAULT_SETTINGS,INITIAL_EVENTS,INITIAL_HISTORY,REST_OPTIONS,PROGRAMS,EVENT_TYPES,BY_ID,LABELS} from './program.mjs';
+import {DEFAULT_SETTINGS,INITIAL_EVENTS,INITIAL_HISTORY,REST_OPTIONS,PROGRAMS,EVENT_TYPES,BY_ID,LABELS,maxExerciseAmount} from './program.mjs';
+import {sanitizeBreathing,BREATH_BY_ID} from './breathing-model.mjs';
 
 export const STORAGE_KEY = 'vremya-db-v1';
 export const freshDB = () => ({version:1,settings:structuredClone(DEFAULT_SETTINGS),events:structuredClone(INITIAL_EVENTS),history:structuredClone(INITIAL_HISTORY),session:null});
@@ -17,6 +18,7 @@ const text = (value,max) => typeof value==='string' ? value.slice(0,max) : '';
 export function sanitizeSettings(input) {
   const x = object(input)?input:{};
   const settings = structuredClone(DEFAULT_SETTINGS);
+  settings.breathing=sanitizeBreathing(x.breathing);
   for (const key of ['rest','morningRest']) if (REST_OPTIONS.includes(x[key])) settings[key]=x[key];
   for (const key of ['down','up']) if (count(x[key],1,10)) settings[key]=x[key];
   for (const key of ['sounds','voice','wake','abduction','music','audioConfirmed','audioSetupSeen']) if (typeof x[key]==='boolean') settings[key]=x[key];
@@ -24,10 +26,10 @@ export function sanitizeSettings(input) {
   for (const [key,val] of Object.entries(x.overrides||{})) {
     if (!exists(BY_ID,key) || !object(val)) continue;
     const row={};
-    const maxAmount={hold:300,timed:600}[BY_ID[key].mode]??90;
-    if (count(val.amount,1,maxAmount)) row.amount=val.amount;
+    if (count(val.amount,1,maxExerciseAmount(BY_ID[key]))) row.amount=val.amount;
     if (count(val.sets,1,10)) row.sets=val.sets;
     if (val.disabled===true) row.disabled=true;
+    if (val.disabled===false&&BY_ID[key].defaultDisabled) row.disabled=false;
     if (Object.keys(row).length) settings.overrides[key]=row;
   }
   return settings;
@@ -45,6 +47,16 @@ function sanitizeRow(x, log=false) {
   if (text(x.planId,100)) row.planId=text(x.planId,100);
   for (const [key,min,max] of [['seconds',0,86400],['difficulty',1,10],['standing',0,600]]) if (bounded(x[key],min,max)) row[key]=x[key];
   if (x.stopped===true) row.stopped=true;
+  if(x.type==='breathing') {
+    if(Object.hasOwn(BREATH_BY_ID,x.practice))row.practice=x.practice;
+    for(const [key,min,max] of [['plannedSeconds',1,600],['actualSeconds',0,624],['inhale',2,8],['exhale',2,10],['cycles',0,156]]) {
+      if(bounded(x[key],min,max))row[key]=x[key];
+    }
+    if(['completed','stopped'].includes(x.status))row.status=x.status;
+    if(['calmer','same','disliked'].includes(x.feeling))row.feeling=x.feeling;
+    if(typeof x.startedAt==='string'&&Number.isFinite(Date.parse(x.startedAt)))row.startedAt=new Date(x.startedAt).toISOString();
+  }
+  if (x.type==='morning'&&typeof x.programVersion==='string'&&/^\d{1,2}\.\d{1,2}$/.test(x.programVersion)) row.programVersion=x.programVersion;
   for (const key of Object.keys(LABELS)) if (['good','mild','strong'].includes(x[key])) row[key]=x[key];
   if (Array.isArray(x.items)) row.items=x.items.filter(item=>object(item)&&exists(BY_ID,item.id)).slice(0,24).map(item=>{
     const entry={id:item.id};

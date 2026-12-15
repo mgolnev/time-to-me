@@ -5,6 +5,7 @@ ACCESS.local.md
 node_modules/
 /amvera-upload/
 /output/
+/generated_images/
 /*.zip
 
 *.sqlite

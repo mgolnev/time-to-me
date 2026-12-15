@@ -1,8 +1,9 @@
-import {BY_ID,PROGRAM,PROGRAMS,STRENGTH_SLOTS,EVENT_TYPES,PADEL,LABELS,dateKey,dateOf,shift,weekStart,EXERCISES,REST_OPTIONS} from './program.mjs';
+import {BY_ID,PROGRAM,PROGRAMS,STRENGTH_SLOTS,EVENT_TYPES,PADEL,LABELS,dateKey,dateOf,shift,weekStart,EXERCISES,REST_OPTIONS,FOOT_IDS,FOOT_BLOCK,maxExerciseAmount} from './program.mjs';
 import {dayPlan,schedule,occurred,strength} from './planner.mjs';
-import {buildPlan} from './engine.mjs';
+import {buildPlan,configuredExercise} from './engine.mjs';
 import {habitDays,todayPractice,dayStory} from './habits.mjs';
 import {ACHIEVEMENTS,isPartial,isTraining,progressSummary,lifetimeTotals} from './progress.mjs';
+import {BREATH_BY_ID} from './breathing-model.mjs';
 
 export {dateOf};
 
@@ -64,18 +65,18 @@ export const typeIcon = type => PROGRAM[type]?.icon || (PADEL.includes(type)?'ra
 const planTypeIcon = type => PADEL.includes(type)?'racket':strength(type)?'dumbbell':type==='morning'?'sun':type==='recovery'?'stretch':type==='rest'?'moon':'heart';
 export const dateInput = (name,label,value) => field(label,'<input required type="date" name="'+name+'" value="'+e(value)+'">');
 export const field = (label,control,wide=false) => '<label class="field'+(wide?' wide':'')+'"><span>'+e(label)+'</span>'+control+'</label>';
-export const numberInput = (name,value,min,max,step=1) => '<input type="number" inputmode="'+(step===1?'numeric':'decimal')+'" name="'+e(name)+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+e(value)+'">';
+export const numberInput = (name,value,min,max,step=1,required=false) => '<input type="number" inputmode="'+(step===1?'numeric':'decimal')+'" name="'+e(name)+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+e(value)+'"'+(required?' required':'')+'>';
 export const noteField = value => field('Комментарий','<textarea name="note" maxlength="1600">'+e(value)+'</textarea>',true);
 export const restChoices = current => REST_OPTIONS.map(value=>choose(value,value+' сек.',current)).join('');
 export const eventDuration = row => row.seconds!=null ? duration(row.seconds) : row.minutes!=null ? duration(row.minutes*60) : '';
-export const eventMeta = (row) => [row.time,eventDuration(row),row.coach,row.intensity?'Нагрузка '+row.intensity+'/10':'',row.cost!=null?row.cost+' ₽':''].filter(Boolean).join(' · ');
+export const eventMeta = (row) => [row.time,row.type==='breathing'?BREATH_BY_ID[row.practice]?.name:'',eventDuration(row),row.coach,row.intensity?'Нагрузка '+row.intensity+'/10':'',row.cost!=null?row.cost+' ₽':'',row.type==='breathing'&&row.status==='stopped'?'Завершено раньше':''].filter(Boolean).join(' · ');
 export const statusLabel = {timer:'Таймер пройден',skipped:'Пропущено',partial:'Остановлено в процессе',notStarted:'Не начато'};
 const primaryNav = [
-  ['today','Сегодня','house'],['calendar','План','calendar'],['progress','Прогресс','stats']
+  ['today','Сегодня','house'],['breathing','Дыхание','relax'],['calendar','План','calendar'],['progress','Прогресс','stats']
 ];
 export function navigation(current) {
   return primaryNav.map(([slug,name,glyph])=> {
-    const active = slug===current || (slug==='progress' && current==='journal');
+    const active = slug===current || (slug==='progress' && current==='journal') || (slug==='breathing'&&current.startsWith('breathing-'));
     return '<a class="nav-link" href="#'+slug+'" '+(active?'aria-current="page"':'')+'>'+icon(glyph)+'<span>'+name+'</span></a>';
   }).join('');
 }
@@ -90,9 +91,9 @@ function dayActivities(db,date,today) {
   return rows.map(row=>{
     if(row.fact) return eventLine(row,false,'<span class="tag">'+icon(isPartial(row)?'clock':'check')+(isPartial(row)?'Часть занятия':'Выполнено')+'</span>',true);
     if(row.guidance) return eventLine(row,false,'',true);
-    const own=Object.hasOwn(PROGRAM,row.type);
-    const start=own&&date===today?action('start',row.conflict?'Начать всё равно':'Начать',{glyph:row.conflict?'':'play',value:row.type,style:row.conflict?'text-button plan-mark plan-override':'button plan-start',attrs:'aria-label="'+e((row.conflict?'Начать вопреки рекомендации: ':'Начать: ')+EVENT_TYPES[row.type])+'"'}):'';
-    const done=date<=today?(own&&date===today?action('manual-complete','Без таймера',{value:row.type,style:'text-button plan-mark',attrs:'aria-label="'+e('Отметить без таймера: '+EVENT_TYPES[row.type])+'"'}):!own?action('event-complete','Отметить',{value:row.id,style:'text-button plan-mark',attrs:'aria-label="'+e('Отметить выполненным: '+EVENT_TYPES[row.type])+'"'}):''):'';
+    const own=Object.hasOwn(PROGRAM,row.type)||row.type==='breathing';
+    const start=own&&date===today?action(row.type==='breathing'?'breath-plan-start':'start',row.conflict?'Начать всё равно':'Начать',{glyph:row.conflict?'':'play',value:row.type==='breathing'?row.id:row.type,style:row.conflict?'text-button plan-mark plan-override':'button plan-start',attrs:'aria-label="'+e((row.conflict?'Начать вопреки рекомендации: ':'Начать: ')+EVENT_TYPES[row.type])+'"'}):'';
+    const done=row.type==='breathing'&&date===today?'':date<=today?(own&&date===today?action('manual-complete','Без таймера',{value:row.type,style:'text-button plan-mark',attrs:'aria-label="'+e('Отметить без таймера: '+EVENT_TYPES[row.type])+'"'}):!own?action('event-complete','Отметить',{value:row.id,style:'text-button plan-mark',attrs:'aria-label="'+e('Отметить выполненным: '+EVENT_TYPES[row.type])+'"'}):''):'';
     const edit=!row.automatic?action('edit-event','',{glyph:'edit',value:row.id,attrs:'aria-label="'+e('Изменить: '+EVENT_TYPES[row.type])+'"'}):'';
     return eventLine({...row,note:row.conflict?'Силовую сегодня лучше отложить: нужен день восстановления.':row.note},false,(start||done||edit?'<div class="activity-controls">'+start+done+edit+'</div>':''),true);
   }).join('');
@@ -165,7 +166,8 @@ function practiceFocus(db,today,id,tag='h2') {
   return '<div class="practice-focus"><p class="hero-context">'+e(context)+'</p><'+tag+' class="focus-title">'+e(programName(id))+'</'+tag+'><p class="practice-duration">'+e(done?'Можно восстанавливаться.':duration(plan.seconds))+'</p>'+
     '<div class="practice-actions">'+(done&&!running?'<span class="practice-complete">'+icon('check')+'Хорошая работа</span>':action(running?'resume':'start',running?'Продолжить':'Начать',{
       style:'button '+(running?'practice-secondary':'practice-primary'),glyph:'play',value:id,attrs:plan.items.length||running?'':'disabled'
-    })+(!running?action('manual-complete','Отметить без таймера',{style:'text-button manual-done',value:id,attrs:'aria-label="Отметить занятие выполненным без таймера"'}):''))+'</div></div>';
+    })+(!running?action('manual-complete','Отметить без таймера',{style:'text-button manual-done',value:id,attrs:'aria-label="Отметить занятие выполненным без таймера"'}):''))+'</div>'+
+    (id==='morning'&&!running?action('edit-morning','Состав зарядки',{style:'text-button practice-edit'}):'')+'</div>';
 }
 export function todayView(db,today,selectedProgram=null,saved=true) {
   const story=dayStory(db,today);
@@ -287,7 +289,23 @@ export function progressView(db,today) {
     '<section class="history-section">'+section('Занятия',link('journal','Вся история'))+
     (recent.length?recent.map(row=>eventLine(row,false,(isPartial(row)?'<span class="tag">Часть</span>':'')+action('edit-log','',{glyph:'edit',value:row.id,attrs:'aria-label="'+e('Изменить: '+EVENT_TYPES[row.type])+'"'}))).join(''):'<p class="meta">Здесь появятся твои занятия.</p>')+'</section></div>';
 }
-const configIds = p => p.ids.flatMap(key=>key==='clam'?[key,'abduction']:[key]);
+export function morningForm(settings) {
+  const rows=ids=>ids.map(id=>{
+    const item=configuredExercise(BY_ID[id],settings);
+    const amountLabel={hold:'Секунды',breaths:'Дыхательные циклы',isometric:'Повторения по '+item.holdEach+' сек.'}[item.mode]||
+      (item.repUnit?'Циклы':'Повторения');
+    return '<fieldset class="dose-edit"><legend>'+e(item.name)+'</legend>'+
+      '<label class="switch"><span>В зарядке</span><input type="checkbox" role="switch" name="enabled:'+id+'" aria-label="'+
+        e('Включить: '+item.name)+'" '+(item.disabled?'':'checked')+'></label>'+
+      '<div class="form-grid">'+field(amountLabel+(item.bilateral?' на сторону':''),numberInput('amount:'+id,item.amount,1,maxExerciseAmount(item),1,true))+
+      field('Подходы',numberInput('sets:'+id,item.sets,1,10,1,true))+'</div></fieldset>';
+  }).join('');
+  return '<form id="morning-form" class="stack"><details class="morning-original"><summary>Основные упражнения</summary>'+
+    '<div class="stack">'+rows(PROGRAM.morning.ids.filter(id=>!FOOT_IDS.includes(id)))+'</div></details>'+
+    '<section class="stack" aria-labelledby="foot-block"><h3 id="foot-block">'+e(FOOT_BLOCK)+'</h3>'+
+    '<p class="meta">Растягивайся в комфортной амплитуде. Включай «Короткую стопу» и «Йогу для пальцев» после стихания боли.</p>'+
+    rows(FOOT_IDS)+'</section><div class="actions morning-save">'+submit('Сохранить')+'</div></form>';
+}
 export function audioControls(settings,name='audioMode') {
   const mode=!settings.sounds?'silent':settings.music?'music':'cues';
   return '<fieldset class="audio-choices"><legend class="sr-only">Режим звука</legend>'+[
@@ -311,6 +329,6 @@ export function settingsView(settings,cloudStatus='Подключение жур
     '<p id="cloud-status" class="meta" role="status">'+e(cloudStatus)+'</p><p class="muted">Занятия и план появляются автоматически в любом браузере. Общий журнал доступен всем, у кого есть адрес приложения.</p><details class="backup-options"><summary>Резервная копия</summary>'+
     '<div class="inline" style="margin-top:12px">'+action('export','Скачать JSON',{style:'button outline'})+action('import','Импорт JSON')+
     '<input type="file" id="backup-file" accept="application/json,.json" hidden></div></details></section>'+
-    '<div class="actions">'+link('library','Упражнения','button outline')+'</div>'+
+    '<div class="actions">'+action('edit-morning','Состав зарядки',{style:'button outline'})+link('library','Упражнения','button outline')+'</div>'+
     '</div>';
 }
