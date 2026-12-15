@@ -15,6 +15,11 @@ const SHELL = [
   "./session-view.mjs",
   "./audio.mjs",
   "./habits.mjs",
+  "./vine-model.mjs",
+  "./vine-art.mjs",
+  "./vine-art.css",
+  "./img/vine-garden-base.webp",
+  "./img/vine-garden-plant.webp",
   "./planner.mjs",
   "./ui.mjs",
   "./store.mjs",
@@ -73,7 +78,7 @@ const SHELL = [
 ];
 SHELL.push('./breathing.css','./breathing.mjs','./breathing-model.mjs','./breathing-audio.mjs',
   './img/breath-balance-v1.webp','./img/breath-relax-v1.webp','./img/breath-sleep-v1.webp','./img/breath-recover-v1.webp');
-const CACHE = 'vremya-shell-20261215-breathing-tiles-3';
+const CACHE = 'vremya-shell-20261215-flowering-garden-7';
 const indexURL = new URL('./index.html', self.location).href;
 const urls = new Set(SHELL.map(file=>new URL(file,self.location).href));
 self.addEventListener('install', event=>{
@@ -88,11 +93,11 @@ self.addEventListener('activate', event=>{
     const previous=(await caches.keys()).filter(key=>key.startsWith('vremya-shell-')&&key!==CACHE);
     for (const key of previous) await caches.delete(key);
     await self.clients.claim();
-    // Replace an already open old shell after an update, but leave a running
-    // workout alone. Its result is saved locally and imported on the next load.
+    // Let activation finish before the navigation needs to fetch through this worker.
+    // A running practice imports its result on the next load.
     if(previous.length) for(const client of await self.clients.matchAll({type:'window'})) {
       const url=new URL(client.url);
-      if(url.origin===self.location.origin&&!['#training','#breathing-session'].includes(url.hash))await client.navigate(client.url).catch(()=>{});
+      if(url.origin===self.location.origin&&!['#training','#breathing-session'].includes(url.hash))void client.navigate(client.url).catch(()=>{});
     }
   })());
 });

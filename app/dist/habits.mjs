@@ -13,7 +13,7 @@ export function habitDays(history,today) {
 export const nextPractice=followingPractice;
 export const todayPractice=recommendedPractice;
 export function dayStory(db,today) {
-  const rows=db.history.filter(row=>row.date===today&&row.type!=='rest'&&occurred(row));
+  const rows=db.history.filter(row=>(row.completedDate??row.date)===today&&row.type!=='rest'&&occurred(row));
   // New records are prepended, including manual entries without a clock time.
   const latest=rows[0];
   const activities=[];

@@ -9,7 +9,10 @@ const countText=(n,one,few,many)=>n+' '+({one,few,many,other:many})[plurals.sele
 const sceneImage=(practice,css='',priority=false)=>'<img class="breath-scene-image '+css+'" src="./img/breath-'+e(practice)+'-v1.webp" alt="" decoding="async" '+(priority?'fetchpriority="high"':'loading="lazy"')+'>';
 const waveSVG=()=>'<svg class="breath-wave" viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="breath-past"><rect width="400" height="260"/></clipPath></defs><path class="breath-future"/><path class="breath-trail" clip-path="url(#breath-past)"/><circle class="breath-halo" r="20"/><circle class="breath-dot" r="6"/></svg>';
 
-export function createBreathing({read,save,go,render,notice,modal,closeModal,pauseWorkout}) {
+export function createBreathing({read,save,go,render,notice,modal,closeModal,pauseWorkout,record=(row)=>{
+  if(!read().history.some(item=>item.id===row.id))read().history.unshift(row);
+  return save();
+}}) {
   const audio=createBreathingAudio(window);
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
   let session=null,result=null,frame=0,lastText='',launch=0,pendingPlan=null;
@@ -83,7 +86,7 @@ export function createBreathing({read,save,go,render,notice,modal,closeModal,pau
     pauseWorkout();
     closeModal();
     settings().practice=practice;
-    // Each tile starts its existing default timer; no duration choice is needed.
+    // Each practice starts its default timer.
     settings().minutes=BREATH_BY_ID[practice].minutes;
     const config=breathConfig(settings());
     const prior=breathingProgress(read().history,dateKey());
@@ -97,21 +100,21 @@ export function createBreathing({read,save,go,render,notice,modal,closeModal,pau
   }
   function finish({showResult=true}={}) {
     if(!session)return;
-    const s=session,actual=elapsed();
+    const s=session,actual=elapsed(),completed=Date.now();
     launch++;audio.stop();cancelAnimationFrame(frame);session=null;persist();
     const row={id:s.id,type:'breathing',practice:s.practice,date:dateKey(new Date(s.started)),
       time:new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'}).format(s.started),startedAt:new Date(s.started).toISOString(),
       seconds:Math.round(actual),actualSeconds:Math.round(actual*1000)/1000,plannedSeconds:s.plannedSeconds,inhale:s.inhale,exhale:s.exhale,
       cycles:Math.floor((actual+.00001)/(s.inhale+s.exhale)),status:'completed',...(s.planId?{planId:s.planId}:{})};
-    if(actual>0&&!read().history.some(r=>r.id===row.id))read().history.unshift(row);
-    save();closeModal();
+    const saved=actual>0&&record(row,s.planId,{completed,eligible:actual>=s.total,animate:showResult})!==false;
+    closeModal();
     const progress=breathingProgress(read().history,dateKey());
-    result={row,progress,awards:progress.awards.filter(a=>!s.oldAwards?.includes(a.id))};
+    result={row,progress,saved,awards:progress.awards.filter(a=>!s.oldAwards?.includes(a.id))};
     void audio.dispose();if(showResult)go('breathing-summary');
   }
   function catalog() {
     const s=settings();
-    return '<div class="page-narrow breath-catalog"><header class="breath-heading"><h1>Дыхание</h1></header>'+
+    return '<div class="breath-catalog"><header class="breath-heading"><h1>Дыхание</h1></header>'+
       '<div class="breath-practices" aria-label="Дыхательные практики">'+BREATH_PRACTICES.map((p,index)=>{
         const c=s.custom[p.id]||p,running=session?.practice===p.id;
         return '<article class="breath-practice breath-scene-'+p.id+'" aria-label="'+e(p.name)+'">'+sceneImage(p.id,'',index<2)+
@@ -135,8 +138,8 @@ export function createBreathing({read,save,go,render,notice,modal,closeModal,pau
   }
   function summary() {
     if(!result)return catalog();
-    const {row,awards}=result;
-    return '<section class="page-narrow breath-summary"><div class="breath-complete-mark">'+icon('check')+'</div><p class="eyebrow">Время для себя</p><h1>'+e(duration(row.seconds))+' для себя</h1><p class="muted">Практика сохранена.</p><p class="meta">'+countText(row.cycles,'полный цикл','полных цикла','полных циклов')+'</p>'+
+    const {row,awards,saved}=result;
+    return '<section class="page-narrow breath-summary"><div class="breath-complete-mark">'+icon('check')+'</div><p class="eyebrow">Время для себя</p><h1>'+e(duration(row.seconds))+' для себя</h1><p class="muted">'+(saved?'Практика сохранена.':row.actualSeconds?'Сохранение не удалось.':'Практика ещё не началась.')+'</p><p class="meta">'+countText(row.cycles,'полный цикл','полных цикла','полных циклов')+'</p>'+
       (awards.length?'<div class="breath-awards new">'+awards.map(a=>'<span>'+icon('star')+e(a.name)+'</span>').join('')+'</div>':'')+
       '<fieldset class="breath-feedback"><legend>Как ты сейчас? <span class="meta">По желанию</span></legend>'+[['calmer','Спокойнее'],['same','Без изменений'],['disliked','Не понравилось']].map(([value,label])=>action('breath-feedback',label,{value,attrs:'aria-pressed="'+(row.feeling===value)+'"'})).join('')+'</fieldset><a href="#today" class="button">Готово</a></section>';
   }

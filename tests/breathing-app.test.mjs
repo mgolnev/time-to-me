@@ -20,6 +20,7 @@ test('real app startup wires the breathing route and delegated controls without 
   try {
     await import('../app/dist/app.mjs');await new Promise(resolve=>setImmediate(resolve));
     assert.match(nodes.get('#main').innerHTML,/<h1>Дыхание<\/h1>/);
+    assert.match(nodes.get('#main').innerHTML,/<div class="breath-catalog">/);
     assert.equal((nodes.get('#main').innerHTML.match(/<article class="breath-practice /g)||[]).length,4);
     assert.equal((nodes.get('#main').innerHTML.match(/data-action="breath-start"/g)||[]).length,4);
     assert.doesNotMatch(nodes.get('#main').innerHTML,/О практике|Твои спокойные минуты|breath-minutes|breath-duration|breath-feature/);

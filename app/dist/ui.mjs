@@ -4,6 +4,8 @@ import {buildPlan,configuredExercise} from './engine.mjs';
 import {habitDays,todayPractice,dayStory} from './habits.mjs';
 import {ACHIEVEMENTS,isPartial,isTraining,progressSummary,lifetimeTotals} from './progress.mjs';
 import {BREATH_BY_ID} from './breathing-model.mjs';
+import {vineProgress} from './vine-model.mjs';
+import {vineArt} from './vine-art.mjs';
 
 export {dateOf};
 
@@ -125,58 +127,70 @@ export function habitView(history,today,{home=false}={}) {
   return '<section class="habit-section" aria-label="Накопленный прогресс"><div class="habit-heading"><div><h2>'+e(seconds>=60?duration(Math.floor(seconds/60)*60)+' для себя':count?workoutsText(count):'Начни с малого')+'</h2></div>'+(home?'':link('journal','История','text-button'))+'</div><div class="habit-chart" role="group" aria-label="Завершённые занятия за последние семь дней">'+chart+'</div></section>';
 }
 
-const personalTime=story=>story.seconds>0?(story.unknownTime?'не меньше ':'')+duration(story.seconds>=60?Math.floor(story.seconds/60)*60:story.seconds):story.completed?'Ты сделал это.':'В своём темпе.';
+function personalTime(story) {
+  const minutes=story.seconds>=60;
+  const amount=minutes?Math.floor(story.seconds/60):story.seconds;
+  const units=minutes?{one:'минута',few:'минуты',many:'минут'}:{one:'секунда',few:'секунды',many:'секунд'};
+  return (story.unknownTime?'Не меньше ':'')+amount+' '+units[pluralRules.select(amount)]+' для себя';
+}
 function isDayReflection(db,today,story) {
   return !db.session&&(story.reflection||todayPractice(db,today).source==='recovery');
 }
-function activitySeal(type,partial=false) {
-  const theme=type==='morning'?'sunrise':strength(type)?'strength':PADEL.includes(type)?'court':'restore';
-  const art={
-    sunrise:'<circle cx="33" cy="27" r="10" fill="#d5a856" stroke="#9c793a"/><path d="M33 10v3m0 28v3M16 27h3m28 0h3M21 15l3 3m18 18 3 3M21 39l3-3m18-18 3-3" stroke="#aa8749"/><path d="M10 44c10-8 17-8 25-2 7-5 13-4 19 1v10H10Z" fill="#9aa67c" stroke="none"/><path d="M11 49c12-6 28-5 42 0" stroke="#536c4d"/>',
-    strength:'<circle cx="32" cy="30" r="20" fill="#c0c9a1" stroke="none"/><path d="M24 28v-6a8 8 0 0 1 16 0v6h-5v-6a3 3 0 0 0-6 0v6Z" fill="#68835e"/><path d="M20 39c0-9 5-15 12-15s12 6 12 15c0 8-5 12-12 12s-12-4-12-12Z" fill="#617b56" stroke="#405c43"/><path d="M25 35c1-3 3-5 6-5" stroke="#e9e9c9" stroke-width="2.5"/><path d="M17 51h30" stroke="#8e9b71"/>',
-    court:'<circle cx="32" cy="30" r="20" fill="#ccd0a4" stroke="none"/><g transform="rotate(32 32 31)"><ellipse cx="33" cy="25" rx="10" ry="14" fill="#f2e7c2" stroke="#536c4d" stroke-width="2.5"/><path d="M28 15v20m5-23v26m5-23v20M24 20h18m-19 6h20m-18 6h16" stroke="#a2ad80" stroke-width="1"/><path d="M30 39v13h6V39" fill="#a17d43" stroke="#7c663e"/></g><circle cx="16" cy="43" r="5" fill="#c9ab61" stroke="#8a854d"/>',
-    restore:'<path d="M13 44c9-8 28-8 39 0" fill="#cad2b4" stroke="none"/><path d="M32 43V26m0 10C18 36 16 25 17 20c10-1 16 5 15 16Z" fill="#83996b" stroke="#536c4d"/><path d="M32 30c-1-12 7-17 16-17 1 9-4 17-16 17Z" fill="#a7b383" stroke="#61774e"/><path d="m32 30 10-10M12 47c12-4 28-4 40 0m-34 5c9-2 18-2 28 0" stroke="#7c9164"/>'
-  };
-  return '<span class="activity-seal seal-'+theme+'" aria-hidden="true"><svg class="activity-art" viewBox="0 0 64 64" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+art[theme]+'</svg><span class="seal-status">'+icon(partial?'clock':'check')+'</span></span>';
+function vineCaption(progress) {
+  const count=progress.stage+' из 21 дня с практикой';
+  return progress.branch>1?'Новая ветвь · '+count:count;
 }
-function dayReflection(db,today,story,saved,selectedProgram) {
-  const recovery=!story.rows.length;
+function completionMessage(result) {
+  if(!result)return '';
+  const {row,motion}=result;
+  const confirmed=row.type==='morning'?'Зарядка завершена':row.type==='breathing'?'Дыхание завершено':programName(row.type)+' · занятие завершено';
+  const milestone=motion.milestone==='first-flower'?'Первый цветок':motion.milestone==='full-bloom'?'Лиана расцвела':'';
+  return confirmed+(milestone?' · '+milestone:'');
+}
+function dayOverview(story,{recovery=false,progress,result}={}) {
+  const checklist=recovery?'<li class="day-recovery">'+icon('leaf')+'<span>Отдых и восстановление</span></li>':story.activities.map(item=>
+    '<li'+(item.partial?' class="day-partial"':'')+'>'+icon(item.partial?'clock':'check')+'<span>'+e(programName(item.type))+(item.count>1?' <small>× '+item.count+'</small>':'')+(item.partial?'<small>Часть занятия</small>':'')+'</span></li>').join('');
+  const headline=recovery?'Сегодня — восстановление.':story.seconds>0?personalTime(story):story.rows.length?'Сегодня ты выбрал время для себя.':'Время для себя';
+  const message=completionMessage(result);
+  return '<div class="day-overview"><h2>'+e(headline)+'</h2>'+
+    (checklist?'<ul class="day-checklist" aria-label="'+(recovery?'Восстановление по плану':'Твои занятия сегодня')+'">'+checklist+'</ul>':'')+
+    (progress.stage?'<p class="garden-stage">'+e(vineCaption(progress))+'</p>':'')+(message?'<p class="garden-result">'+e(message)+'</p>':'')+
+    '<span class="sr-only garden-live" role="status" aria-atomic="true"></span></div>';
+}
+export function practiceContent(db,today,selectedProgram=null,saved=true,{practiceDay=today,progress=vineProgress(db.history,db.settings.vineActivatedAt),result=null}={}) {
+  const story=dayStory(db,practiceDay);
+  const reflection=isDayReflection(db,today,story);
   const next=todayPractice(db,today);
-  const checklist=recovery?'<li class="day-recovery">'+activitySeal('recovery')+'<span>Отдых и восстановление</span></li>':story.activities.map(item=>
-    '<li'+(item.partial?' class="day-partial"':'')+'>'+activitySeal(item.type,item.partial)+'<span>'+e(programName(item.type))+(item.count>1?' <small>× '+item.count+'</small>':'')+(item.partial?'<small>Часть занятия</small>':'')+'</span></li>').join('');
-  const headline=recovery?'Сегодня — восстановление.':story.seconds>0?'Сегодня ты уделил себе '+personalTime(story):'Сегодня ты выбрал время для себя.';
-  const focus=selectedProgram&&!sessionDone(db,selectedProgram,today)?practiceFocus(db,today,selectedProgram,'h3'):'';
-  const extra=!saved?'<p class="day-save-error" role="alert">Не удалось сохранить данные.</p>'+link('settings','Скачать копию','button'):
-    !selectedProgram&&next.source==='planned'?'<div class="hero-actions">'+action('select-program','По плану · '+programName(next.type),{style:'button practice-secondary',value:next.type})+'</div>':'';
-  return '<div class="hero-inner reflection-copy"><div class="day-overview"><h2>'+e(headline)+'</h2>'+
-    '<ul class="day-checklist" aria-label="'+(recovery?'Восстановление по плану':'Твои занятия сегодня')+'">'+checklist+'</ul></div>'+
+  const focus=!reflection?practiceFocus(db,today,selectedProgram||next.type,'h3'):
+    selectedProgram&&!sessionDone(db,selectedProgram,today)?practiceFocus(db,today,selectedProgram,'h3'):'';
+  const extra=!saved?'<p class="day-save-error" role="alert">Не удалось сохранить данные.</p>'+action('retry-save','Повторить сохранение',{style:'text-button'})+link('settings','Скачать копию','text-button'):
+    reflection&&!selectedProgram&&next.source==='planned'?'<div class="hero-actions">'+action('select-program','По плану · '+programName(next.type),{style:'button practice-secondary',value:next.type})+'</div>':'';
+  return '<div class="hero-inner reflection-copy">'+dayOverview(story,{recovery:reflection&&!story.rows.length,progress,result})+
     (focus||extra?'<div class="reflection-bottom"><div class="day-focus">'+focus+extra+'</div></div>':'')+'</div>';
-}
-export function practiceContent(db,today,selectedProgram=null,saved=true) {
-  const story=dayStory(db,today);
-  if(isDayReflection(db,today,story)) return dayReflection(db,today,story,saved,selectedProgram);
-  return '<div class="hero-inner">'+practiceFocus(db,today,selectedProgram||todayPractice(db,today).type)+'</div>';
 }
 function practiceFocus(db,today,id,tag='h2') {
   const recommendation=todayPractice(db,today);
   const plan=buildPlan(id,db.settings);
   const done=sessionDone(db,id,today);
   const running=db.session?.id===id;
-  const context=running?'Занятие ждёт тебя':done?'Сегодня выполнено':strength(id)&&dayPlan(db,today,today).some(row=>row.guidance||['rest','recovery'].includes(row.type))?'Сегодня — день восстановления':id===recommendation.type&&['planned','routine'].includes(recommendation.source)?'Сегодня по плану':'Время для себя';
-  return '<div class="practice-focus"><p class="hero-context">'+e(context)+'</p><'+tag+' class="focus-title">'+e(programName(id))+'</'+tag+'><p class="practice-duration">'+e(done?'Можно восстанавливаться.':duration(plan.seconds))+'</p>'+
+  const context=running?'Занятие ждёт тебя':done?'Сегодня выполнено':strength(id)&&dayPlan(db,today,today).some(row=>row.guidance||['rest','recovery'].includes(row.type))?'Сегодня — день восстановления':id===recommendation.type&&['planned','routine'].includes(recommendation.source)?'Сегодня по плану':'';
+  return '<div class="practice-focus">'+(context?'<p class="hero-context">'+e(context)+'</p>':'')+'<'+tag+' class="focus-title">'+e(programName(id))+'</'+tag+'><p class="practice-duration">'+e(done?'Можно восстанавливаться.':duration(plan.seconds))+'</p>'+
     '<div class="practice-actions">'+(done&&!running?'<span class="practice-complete">'+icon('check')+'Хорошая работа</span>':action(running?'resume':'start',running?'Продолжить':'Начать',{
       style:'button '+(running?'practice-secondary':'practice-primary'),glyph:'play',value:id,attrs:plan.items.length||running?'':'disabled'
-    })+(!running?action('manual-complete','Отметить без таймера',{style:'text-button manual-done',value:id,attrs:'aria-label="Отметить занятие выполненным без таймера"'}):''))+'</div>'+
+    }))+'</div>'+
     (id==='morning'&&!running?action('edit-morning','Состав зарядки',{style:'text-button practice-edit'}):'')+'</div>';
 }
-export function todayView(db,today,selectedProgram=null,saved=true) {
-  const story=dayStory(db,today);
+export function todayView(db,today,selectedProgram=null,saved=true,{practiceDay=today,progress=vineProgress(db.history,db.settings.vineActivatedAt),motion=null,result=null}={}) {
+  const story=dayStory(db,practiceDay);
   const reflection=isDayReflection(db,today,story);
   const effective=selectedProgram||todayPractice(db,today).type;
-  return '<div class="day-page panorama-page unified-day'+(reflection?' is-reflection':'')+'"><section class="day-stage">'+heading(dateText(today,{weekday:'long'}).replace(/^./,letter=>letter.toLocaleUpperCase('ru')),dateText(today,{day:'numeric',month:'long'}))+
+  const plantState=JSON.stringify(progress.branches.slice(-2));
+  return '<div class="day-page panorama-page unified-day vine-day'+(reflection?' is-reflection':'')+'"><section class="day-stage">'+
+    '<div class="garden-scene" aria-hidden="true"><div class="garden-backdrop"></div><div class="garden-plant" data-vine-state="'+e(plantState)+'">'+vineArt(progress,{motion})+'</div></div>'+
+    heading(dateText(practiceDay,{weekday:'long'}).replace(/^./,letter=>letter.toLocaleUpperCase('ru')),dateText(practiceDay,{day:'numeric',month:'long'}))+
+    '<article class="hero program-card practice-scene" id="program-current">'+practiceContent(db,today,selectedProgram,saved,{practiceDay,progress,result})+'</article>'+
     '<div class="program-picker" role="group" aria-label="Выбрать занятие">'+PROGRAMS.map(program=>
-      action('select-program',program.id==='morning'?programName(program.id):program.short,{value:program.id,attrs:'aria-controls="program-current" aria-pressed="'+(program.id===effective&&(selectedProgram!==null||!reflection))+'"'})).join('')+'</div>'+
-    '<article class="hero program-card practice-scene" id="program-current" aria-live="polite">'+practiceContent(db,today,selectedProgram,saved)+'</article></section>'+
+      action('select-program',program.id==='morning'?programName(program.id):program.short,{value:program.id,attrs:'aria-controls="program-current" aria-pressed="'+(program.id===effective&&(selectedProgram!==null||!reflection))+'"'})).join('')+'</div></section>'+
     habitView(db.history,today,{home:true})+
     '<footer class="day-footer">'+link('settings','Настройки','text-button')+'</footer></div>';
 }
@@ -269,13 +283,15 @@ function exerciseLog(items) {
       '</div></div>').join('')+'</div></details>';
 }
 export const healthNames = {good:'Комфортно',mild:'Небольшой дискомфорт',strong:'Выраженный дискомфорт'};
+const activityDate=row=>row.completedDate??row.date;
+const newestActivities=(a,b)=>activityDate(b).localeCompare(activityDate(a))||(b.completedAt||b.time||'').localeCompare(a.completedAt||a.time||'');
 export function journalView(db) {
-  const rows=[...db.history].sort((a,b)=>b.date.localeCompare(a.date)|| (b.time||'').localeCompare(a.time||''));
+  const rows=[...db.history].sort(newestActivities);
   return '<div class="page-narrow">'+heading('Дневник','',action('new-log','Записать',{style:'button',glyph:'plus'}))+
   '<div class="stack">'+(rows.length?rows.map(row=>{
     const measures=[row.difficulty!=null?'Сложность '+row.difficulty+'/10':'',isPartial(row)?'Часть тренировки':'',
       ...Object.entries(LABELS).filter(([key])=>row[key]).map(([key,label])=>label+': '+healthNames[row[key]])].filter(Boolean).join(' · ');
-    return '<article class="panel"><div class="meta">'+e(dateText(row.date,{day:'numeric',month:'long',year:'numeric'}))+'</div>'+eventLine(row,false,action('edit-log','Открыть',{value:row.id}))+
+    return '<article class="panel"><div class="meta">'+e(dateText(activityDate(row),{day:'numeric',month:'long',year:'numeric'}))+'</div>'+eventLine(row,false,action('edit-log','Открыть',{value:row.id}))+
     (measures?'<p class="meta">'+e(measures)+'</p>':'')+'</article>';
   }).join(''):'<p class="notice">Записи появятся после первой тренировки.</p>')+'</div></div>';
 }
@@ -283,9 +299,16 @@ function medal(award,extra='') {
   return '<span class="medal '+award.theme+' '+extra+'" aria-hidden="true">'+icon(award.icon)+'</span>';
 }
 
+function floweringHistory(db) {
+  const {blooms}=vineProgress(db.history,db.settings.vineActivatedAt);
+  if(!blooms.length)return '';
+  return '<section class="flowering-history">'+section('Цветения')+'<ol class="flowering-list">'+[...blooms].reverse().map(({branch,date})=>
+    '<li>'+vineArt({branch,stage:21},{compact:true})+'<div><strong>Ветвь '+branch+'</strong><time datetime="'+e(date)+'">'+e(dateText(date,{day:'numeric',month:'long',year:'numeric'}))+'</time></div></li>').join('')+'</ol></section>';
+}
+
 export function progressView(db,today) {
-  const recent=[...db.history].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
-  return '<div class="page-narrow rhythm-page">'+heading('Твой ритм')+habitView(db.history,today)+
+  const recent=[...db.history].sort(newestActivities).slice(0,5);
+  return '<div class="page-narrow rhythm-page">'+heading('Твой ритм')+habitView(db.history,today)+floweringHistory(db)+
     '<section class="history-section">'+section('Занятия',link('journal','Вся история'))+
     (recent.length?recent.map(row=>eventLine(row,false,(isPartial(row)?'<span class="tag">Часть</span>':'')+action('edit-log','',{glyph:'edit',value:row.id,attrs:'aria-label="'+e('Изменить: '+EVENT_TYPES[row.type])+'"'}))).join(''):'<p class="meta">Здесь появятся твои занятия.</p>')+'</section></div>';
 }

@@ -2,7 +2,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {createHash,randomUUID} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {normalizeBackup} from './dist/store.mjs';
-import {emptyJournal,makeChanges,applyChanges,normalizeChange,BATCH_SIZE,BATCH_BYTES} from './dist/sync-model.mjs';
+import {emptyJournal,makeChanges,applyChanges,normalizeChange,isVineActivation,BATCH_SIZE,BATCH_BYTES} from './dist/sync-model.mjs';
+import {earliestVineActivation} from './dist/vine-model.mjs';
 
 export const validKey=key=>typeof key==='string'&&/^[A-Za-z0-9_-]{43}$/.test(key);
 // A public, single-owner installation. This identifier is not a credential.
@@ -103,6 +104,10 @@ export function openCloudStore(path,{maxProfiles=100,maxJournalBytes=64*1024*102
         let revision=journal.revision,bytes=journal.bytes;
         for(const change of normalized) {
           const old=getRecord.get(journal.id,change.kind,change.id);
+          if(isVineActivation(change)) {
+            const previous=old?.data?JSON.parse(old.data):undefined;
+            if(change.deleted||earliestVineActivation(previous,change.value)!==change.value)continue;
+          }
           if(old?.deleted&&old.revision>since&&!change.deleted) continue;
           const json=change.deleted?null:JSON.stringify(change.value),size=json?Buffer.byteLength(json):0;
           if(old&&old.data===json&&!!old.deleted===!!change.deleted) continue;
@@ -132,8 +137,14 @@ export function openCloudStore(path,{maxProfiles=100,maxJournalBytes=64*1024*102
         // private profiles, including deployment probes, stay private.
         for(const row of db.prepare('SELECT * FROM records WHERE journal_id=? ORDER BY revision').all(source.id)) {
           // Existing common records and tombstones always win over an import.
-          if(getRecord.get(target.id,row.kind,row.record_id))continue;
-          bytes+=row.bytes;
+          const current=getRecord.get(target.id,row.kind,row.record_id);
+          if(isVineActivation({kind:row.kind,id:row.record_id})) {
+            if(row.deleted)continue;
+            const previous=current?.data?JSON.parse(current.data):undefined;
+            const imported=JSON.parse(row.data);
+            if(earliestVineActivation(previous,imported)!==imported||imported===previous)continue;
+          } else if(current)continue;
+          bytes+=row.bytes-(current?.bytes||0);
           putRecord.run(target.id,row.kind,row.record_id,++revision,row.deleted,row.data,row.bytes);
         }
         if(bytes>maxJournalBytes&&bytes>target.bytes)throw failure(507,'Недостаточно места для журнала. Записи остались на устройстве.');

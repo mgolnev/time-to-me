@@ -1,0 +1,160 @@
+.vine-day.panorama-page::before { content:none }
+.vine-day {
+  --garden-inline:clamp(16px,5vw,24px);
+  --garden-sky:#f2e7cb;
+  --garden-ground:#6c7650;
+  --garden-ink:#233d2e;
+  --garden-muted:#40583f;
+  --garden-top:#f5e8ce55;
+  --garden-reading:#f3e7cbc2;
+  --garden-image-filter:saturate(.91);
+  --garden-plant-filter:saturate(.89);
+  --garden-tint:transparent;
+}
+[data-home-scene="dawn"] .vine-day {
+  --garden-sky:#4a415f;
+  --garden-ground:#282a40;
+  --garden-ink:#f7ecf2;
+  --garden-muted:#e6d7e6;
+  --garden-top:#4036507a;
+  --garden-reading:#3a334cd9;
+  --garden-image-filter:brightness(.62) saturate(.66);
+  --garden-plant-filter:brightness(.76) saturate(.76);
+  --garden-tint:#6d57944d;
+}
+[data-home-scene="day"] .vine-day {
+  --garden-sky:#e6edde;
+  --garden-ground:#5c745c;
+  --garden-ink:#223c33;
+  --garden-muted:#40574b;
+  --garden-top:#e8efde59;
+  --garden-reading:#e5eedcdd;
+  --garden-image-filter:brightness(1.05) saturate(.78);
+  --garden-plant-filter:saturate(.84);
+  --garden-tint:#b4d7b538;
+}
+[data-home-scene="sunset"] .vine-day {
+  --garden-sky:#624233;
+  --garden-ground:#302e25;
+  --garden-ink:#fff1df;
+  --garden-muted:#e9ceb5;
+  --garden-top:#573a2b80;
+  --garden-reading:#50372ada;
+  --garden-image-filter:brightness(.65) sepia(.24) saturate(.92);
+  --garden-plant-filter:brightness(.83) sepia(.16) saturate(.92);
+  --garden-tint:#d478423d;
+}
+[data-home-scene="night"] .vine-day {
+  --garden-sky:#25354d;
+  --garden-ground:#182835;
+  --garden-ink:#eef5f7;
+  --garden-muted:#cbdce5;
+  --garden-top:#2334498c;
+  --garden-reading:#223447e8;
+  --garden-image-filter:brightness(.43) saturate(.48);
+  --garden-plant-filter:brightness(.60) saturate(.55);
+  --garden-tint:#5279a261;
+}
+.garden-scene {
+  position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none;
+  background:linear-gradient(160deg,var(--garden-sky),var(--garden-sky) 30%,var(--garden-ground) 88%);
+}
+.garden-backdrop,.garden-plant {
+  position:absolute;right:0;bottom:0;width:min(100%,calc((100svh - 62px) * .75),52rem);aspect-ratio:3/4;
+}
+.garden-backdrop {
+  background-image:linear-gradient(var(--garden-tint),var(--garden-tint)),url('./img/vine-garden-base.webp');
+  background-size:100% 100%;background-position:top center;background-repeat:no-repeat;
+  filter:var(--garden-image-filter);
+  mask-image:linear-gradient(to right,transparent,black 29%),linear-gradient(to bottom,transparent,black 9%);
+  mask-composite:intersect;
+}
+.garden-scene::after {
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,var(--garden-top),transparent 24%),
+    linear-gradient(90deg,var(--garden-reading),transparent 65%),
+    linear-gradient(0deg,#1d2c193b,transparent 24%);
+}
+.garden-plant { filter:var(--garden-plant-filter) }
+.garden-plant>.vine-art { display:block;width:100%;height:auto }
+.vine-day .day-stage { display:flex;flex-direction:column;color:var(--garden-ink) }
+.unified-day.vine-day .day-stage>.page-heading { padding:calc(22px + env(safe-area-inset-top)) var(--garden-inline) 0 }
+.vine-day .day-stage>.page-heading>div { display:flex;align-items:baseline;gap:.55rem;white-space:nowrap }
+.unified-day.vine-day .day-stage>.page-heading h1 { margin:0;font-size:clamp(1.05rem,3.6vw,1.3rem);line-height:1.15 }
+.vine-day .day-stage>.page-heading .muted { margin:0;font-size:.88rem;line-height:1.15 }
+.vine-day .day-stage>.page-heading .muted,
+.vine-day .practice-focus .hero-context,
+.vine-day .practice-focus .practice-duration { color:var(--garden-muted) }
+.unified-day.vine-day .day-stage .program-picker {
+  position:sticky;inset:auto;bottom:calc(68px + env(safe-area-inset-bottom));flex:none;width:100%;
+  margin:0 0 10px;padding:0 max(6px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left));gap:clamp(2px,1.8vw,12px);
+  background:var(--garden-sky);border:0;
+  background:color-mix(in srgb,var(--garden-sky) 44%,transparent);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+.unified-day.vine-day .day-stage .program-picker .quiet { min-height:44px;padding:7px 2px;white-space:nowrap;color:var(--garden-ink) }
+.unified-day.vine-day .practice-scene { flex:1 0 auto;align-items:stretch;min-height:0 }
+.unified-day.vine-day .hero-inner.reflection-copy {
+  display:flex;flex-direction:column;align-items:flex-start;width:100%;max-width:none;min-height:0;
+  padding:calc(clamp(74px,14svh,112px) + env(safe-area-inset-top)) var(--garden-inline) 14px;
+}
+.unified-day.vine-day .day-overview { width:min(57%,27rem) }
+.unified-day.vine-day .day-overview h2 {
+  color:var(--garden-ink);font-size:clamp(1.72rem,6.1vw,3.55rem);line-height:1.04;max-width:14ch;letter-spacing:-.036em;
+}
+.unified-day.vine-day .day-checklist {
+  display:grid;grid-template-columns:1fr;gap:7px;list-style:none;padding:0;margin:13px 0 0;color:var(--garden-ink);
+}
+.vine-day .day-checklist li { display:flex;flex-direction:row;align-items:flex-start;gap:6px;min-height:0;font-size:clamp(.83rem,2.4vw,1.05rem) }
+.vine-day .day-checklist .icon { width:16px;height:16px;flex-shrink:0;margin-top:1px;color:var(--garden-muted) }
+.vine-day .day-checklist small { color:var(--garden-muted);margin-left:.3em }
+.garden-stage,.garden-result { margin:.74rem 0 0;color:var(--garden-muted);font-size:clamp(.8rem,2.2vw,.98rem);line-height:1.4 }
+.garden-result { color:var(--garden-ink);font-weight:680;max-width:22ch }
+.unified-day.vine-day .reflection-bottom { margin-top:auto;padding-top:20px }
+.unified-day.vine-day .day-focus { width:min(100%,26rem) }
+.unified-day.vine-day .day-focus .practice-focus { display:flex;flex-direction:column;gap:6px;max-width:min(100%,57vw,19rem) }
+.vine-day .practice-focus .practice-actions { flex-wrap:wrap;gap:0 12px }
+.vine-day .practice-edit { align-self:flex-start }
+.unified-day.vine-day .day-focus .focus-title { min-height:0;font-size:clamp(1.55rem,4.7vw,2.45rem);color:var(--garden-ink);text-wrap:balance }
+.unified-day.vine-day .day-focus .hero-context { min-height:0;color:var(--garden-muted) }
+.unified-day.vine-day .practice-edit { color:var(--garden-ink) }
+.unified-day.vine-day .hero .button.practice-primary,.unified-day.vine-day .hero .button.practice-secondary {
+  background:var(--surface-raised);color:var(--ink);border:0;box-shadow:none;
+}
+.unified-day.vine-day .hero .button:hover { background:var(--surface-hover) }
+@media (min-width:701px) {
+  .vine-day { --garden-inline:max(40px,calc((100vw - 1120px)/2)) }
+}
+@media (max-width:360px) {
+  .unified-day.vine-day .day-overview { width:65% }
+}
+
+.vine-art__stroke { fill:none;stroke:#59673a;stroke-linecap:round;stroke-linejoin:round }
+.vine-art__stroke--tip { stroke:#80874e }
+.vine-art__stroke--shoot { stroke:#75864d }
+.vine-art__stroke--light { stroke:#c2b97f;stroke-opacity:.55 }
+.vine-art__branch--previous,.vine-art__texture--previous { opacity:.64 }
+.vine-art__branch--painted { opacity:.21 }
+.vine-art__older { opacity:.74 }
+.vine-art__stem--grow .vine-art__stroke { stroke-dasharray:100;animation:vine-extend 580ms cubic-bezier(.27,.75,.38,1) both }
+.vine-art__leaf-open,.vine-art__extra-open,.vine-art__bloom,.vine-art__sway { transform-origin:0 0;transform-box:view-box }
+.vine-art__leaf-open { animation:vine-open 570ms var(--vine-delay,400ms) cubic-bezier(.19,.62,.34,1) both }
+.vine-art__extra-open { animation:vine-open 540ms ease-out both }
+.vine-art__sway { animation:vine-sway 300ms ease-in-out both }
+.vine-art__bloom { animation:vine-open 720ms var(--vine-delay,580ms) cubic-bezier(.19,.62,.34,1) both }
+.vine-art__bud-exit { animation:vine-bud-exit 400ms var(--vine-delay,580ms) ease-out both }
+.vine-art__texture--bloom { animation:vine-paint 950ms 950ms ease-out both }
+@keyframes vine-extend { from { stroke-dashoffset:100 } to { stroke-dashoffset:0 } }
+@keyframes vine-open { 0% { opacity:0;transform:rotate(-18deg) scale(.16,.42) } 67% { opacity:1;transform:rotate(3deg) scale(1.06,1.03) } 100% { opacity:1;transform:none } }
+@keyframes vine-sway { 35% { transform:rotate(10deg) } 70% { transform:rotate(-5deg) } }
+@keyframes vine-bud-exit { to { opacity:0 } }
+@keyframes vine-paint { from { opacity:0 } to { opacity:1 } }
+@media (prefers-reduced-motion:reduce) {
+  .vine-art * { animation:none!important }
+  .vine-art__bud-exit { display:none }
+}
+.flowering-history { margin-block:28px }
+.flowering-list { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:10px;margin:0;padding:0;list-style:none }
+.flowering-list li { display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--surface-raised);text-align:center }
+.flowering-list .vine-art { display:block;width:auto;height:114px }
+.flowering-list time { display:block;color:var(--muted);font-size:.84rem;margin-top:4px }

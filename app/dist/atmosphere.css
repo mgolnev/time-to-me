@@ -435,8 +435,6 @@ dialog {background:var(--bg);border:1px solid var(--border-strong);border-radius
 .unified-day .hero .button.practice-primary:hover {background:var(--amber-hover)}
 .unified-day .hero .button.practice-secondary:hover {background:var(--slate)}
 .unified-day .hero .button.practice-tertiary:hover {background:var(--surface-hover);border-color:var(--border-strong)}
-.unified-day .hero .manual-done {font-size:.85rem;line-height:1.35;color:var(--muted);background:transparent;min-height:44px;padding:8px 0;max-width:145px;text-align:left;gap:6px;box-shadow:none;justify-content:flex-start}
-.unified-day .hero .manual-done:hover {opacity:1;color:var(--ink)}
 .unified-day .habit-heading h2 {margin-top:0}
 .unified-day .habit-heading .text-button {padding-top:0}
 .unified-day .habit-section {padding-bottom:24px}
@@ -446,7 +444,6 @@ dialog {background:var(--bg);border:1px solid var(--border-strong);border-radius
 @media (max-width:360px) {
  .unified-day .practice-actions {gap:12px}
  .unified-day .hero .practice-actions > .button {min-width:132px;padding-inline:18px}
- .unified-day .hero .manual-done {font-size:.75rem;max-width:120px}
 }
 @media (max-height:680px) and (max-width:700px) {.unified-day .practice-actions {margin-top:16px;min-height:50px}}
 .unified-day .day-stage > .page-heading h1 {font-size:clamp(1.75rem,6.8vw,2.55rem);line-height:1.12}
@@ -456,7 +453,6 @@ dialog {background:var(--bg);border:1px solid var(--border-strong);border-radius
 .plan-page .page-heading .muted {max-width:34ch;line-height:1.5}
 .habit-day.is-partial .habit-orb {background:var(--surface-raised);border:1px dashed var(--amber-ink);box-shadow:none;color:var(--amber-ink)}
 
-.unified-day .hero .manual-done {text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:4px;text-decoration-thickness:1px}
 
 /* The plan keeps the landscape's soft waves while giving dates and actions a calm reading surface. */
 .plan-page {max-width:none;min-height:calc(100svh - 68px);background:linear-gradient(180deg,var(--surface-raised),hsl(var(--paper) / .86)),url('./img/landscape-hills.svg') center bottom/cover no-repeat}

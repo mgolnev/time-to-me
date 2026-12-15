@@ -21,6 +21,7 @@ export function isTraining(row) {
 }
 
 export function isPartial(row) {
+  if (row.type==='breathing'&&row.completedAt&&!row.vineEligible) return true;
   if (row.type==='morning'&&row.programVersion===MORNING_VERSION&&row.items?.length) {
     return Boolean(row.stopped||!row.items.some(item=>item.status==='timer')||
       row.items.some(item=>item.status!=='timer'&&item.status!=='skipped'));

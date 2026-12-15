@@ -62,15 +62,20 @@ test('home background changes at each Moscow time boundary and stays dark past m
  }
 });
 
-test('today reflects the actual day, including partial time without calling it complete',()=>{
+test('today reflects the actual day without a growth caption before the first counted practice',()=>{
  const db=freshDB();db.history=[{id:'b',date:'2026-12-08',type:'upper',seconds:60,stopped:true,time:'18:00'},{id:'a',date:'2026-12-08',type:'morning',seconds:120},{id:'old',date:'2026-12-07',type:'upper',seconds:900}];
  const story=dayStory(db,'2026-12-08');assert.equal(story.seconds,180);assert.equal(story.completed,1);assert.ok(story.reflection);
- const html=todayView(db,'2026-12-08');assert.ok(html.includes('is-reflection'));assert.ok(html.includes('<h2>Сегодня ты уделил себе 3 мин</h2>'));assert.ok(html.includes('Часть занятия'));assert.ok(!html.includes('summary-done'));
+ const html=todayView(db,'2026-12-08');assert.ok(html.includes('is-reflection'));assert.ok(html.includes('<h2>3 минуты для себя</h2>'));assert.ok(html.includes('Часть занятия'));
+ assert.doesNotMatch(html,/activity-seal|garden-stage|Первое занятие даст росток/);
+ db.settings.vineActivatedAt='2026-12-08T06:00:00.000Z';
+ Object.assign(db.history[1],{completedDate:'2026-12-08',completedAt:'2026-12-08T07:00:00.000Z',vineEligible:true});
+ assert.match(todayView(db,'2026-12-08'),/<p class="garden-stage">1 из 21 дня с практикой<\/p>/);
  assert.ok(!todayView(db,'2026-12-09').includes('is-reflection'));
 });
 test('choosing another practice keeps the day overview while offering a start',()=>{
  const db=freshDB();db.history=[{id:'a',date:'2026-12-08',type:'morning',seconds:720}];
  const html=todayView(db,'2026-12-08','upper');assert.ok(!html.includes('day-memory'));assert.ok(html.includes('Верх тела и пресс'));assert.ok(html.includes('data-action="start"'));assert.ok(html.includes('is-reflection'));
+ assert.doesNotMatch(html,/class="hero-context">Время для себя|data-action="manual-complete"/);
  assert.ok(html.includes('day-overview'));
  assert.ok(!todayView(db,'2026-12-08',null,false).includes('Сохранено в истории.'));
 });
@@ -104,14 +109,14 @@ test('the daily story includes every recorded activity and only today’s actual
  const story=dayStory(db,'2026-12-09');assert.equal(story.seconds,3600);assert.equal(story.completed,4);
  assert.deepEqual(story.activities.map(x=>x.type),['recovery','game','morning','upper']);
  const html=practiceContent(db,'2026-12-09');
- assert.ok(html.includes('Сегодня ты уделил себе'));assert.ok(html.includes('<h2>Сегодня ты уделил себе 60 мин</h2>'));
+ assert.ok(html.includes('<h2>60 минут для себя</h2>'));
  for(const name of ['Зарядка','Верх тела и пресс','Самостоятельная игра','Восстановление']) assert.ok(html.includes('<span>'+name+'</span>'));
  assert.ok(!html.includes('data-action="open-day"'));assert.ok(!todayView(db,'2026-12-09').includes('day-reminder'));
 });
 test('switching completed and pending tabs keeps the same overview and page mode',()=>{
  const db=freshDB();db.history=[{date:'2026-12-09',type:'morning',seconds:600}];
  const views=[null,'morning','lower','upper'].map(id=>todayView(db,'2026-12-09',id));
- const overview=html=>html.match(/<div class="day-overview">[\s\S]*?<\/ul><\/div>/)?.[0];
+ const overview=html=>html.match(/<div class="day-overview">[\s\S]*?<\/div>/)?.[0];
  for(const html of views) {assert.ok(html.includes('is-reflection'));assert.equal(overview(html),overview(views[0]));assert.equal(html.includes('class="day-focus"'),html.includes('data-action="start"'));}
  assert.ok(!practiceContent(db,'2026-12-09','morning').includes('data-action="start"'));
  assert.ok(practiceContent(db,'2026-12-09','lower').includes('data-action="start"'));
@@ -120,7 +125,7 @@ test('unknown time stays unknown, and repeats do not hide completed activities',
  const db=freshDB();db.history=[{date:'2026-12-09',type:'morning'},{date:'2026-12-09',type:'morning',seconds:600},{date:'2026-12-09',type:'upper',seconds:120,stopped:true}];
  const story=dayStory(db,'2026-12-09');assert.equal(story.seconds,720);assert.ok(story.unknownTime);assert.equal(story.completed,2);
  assert.equal(story.activities.find(x=>x.type==='morning').count,2);
- const html=practiceContent(db,'2026-12-09');assert.ok(html.includes('Сегодня ты уделил себе не меньше 12 мин'));assert.ok(html.includes('× 2'));assert.ok(html.includes('Часть занятия'));
+ const html=practiceContent(db,'2026-12-09');assert.ok(html.includes('Не меньше 12 минут для себя'));assert.ok(html.includes('× 2'));assert.ok(html.includes('Часть занятия'));
 });
 test('rest encouragement follows the plan without inventing a completed workout',()=>{
  const db=freshDB();db.history=[];db.events=[{date:'2026-12-09',type:'rest'}];
@@ -129,11 +134,11 @@ test('rest encouragement follows the plan without inventing a completed workout'
  const pending=practiceContent(db,'2026-12-09');assert.ok(pending.includes('data-action="start"'));assert.ok(!pending.includes('Отдых и восстановление</span>'));
 });
 
- test('completed practices appear once and program choices precede the variable result area',()=>{
+ test('completed practices appear once and program choices follow the daily summary and actions',()=>{
  const db=freshDB();db.history=['morning','upper','hip'].map(type=>({id:type,type,date:'2026-12-09',seconds:120}));
  for(const selected of [null,'morning','upper','hip']) {
   const html=todayView(db,'2026-12-09',selected);
-  assert.ok(html.indexOf('class="program-picker"')<html.indexOf('id="program-current"'));
+  assert.ok(html.indexOf('id="program-current"')<html.indexOf('class="program-picker"'));
   assert.ok(!html.includes('Сегодня выполнено'));assert.ok(!html.includes('Можно восстанавливаться.'));assert.ok(!html.includes('reflection-bottom'));assert.ok(!html.includes('Хорошая работа'));assert.ok(!html.includes('day-reminder'));
   assert.ok(!html.includes('data-action="start"'));assert.ok(html.includes('Сгибатели'));
   assert.equal((html.match(/<span>Сгибатели бедра<\/span>/g)||[]).length,1);

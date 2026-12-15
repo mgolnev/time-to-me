@@ -7,6 +7,7 @@ import {createBreathing} from './breathing.mjs';
 import {runner,sessionView,secondsLeft,workDetail} from './session-view.mjs';
 import {isPartial} from './progress.mjs';
 import {STORAGE_KEY,mergeState,appendActivity,parseLocal,normalizeBackup,sanitizeSettings,uid,validDate} from './store.mjs';
+import {earliestVineActivation,vineDateKey,vineProgress,vineTransition} from './vine-model.mjs';
 import {
   action,field,plate,heading,link,icon,escapeHTML as e,navigation,duration,hhmm,dateOf,
   todayView,homeSceneAt,libraryView,libraryCards,exerciseView,calendarView,planForm,eventForm,journalView,progressView,settingsView,
@@ -48,6 +49,12 @@ let lastCue='';
 let lastPhase='';
 let renderedPhase='';
 let dayShown=today();
+let practiceDayShown=vineDateKey();
+const vineOpenedAt=new Date().toISOString();
+let completionToSave=null;
+let vineToShow=null;
+let visibleVineResult=null;
+let appStarted=false;
 const ROUTES=['today','calendar','library','journal','progress','settings','training','breathing','breathing-session','breathing-summary'];
 const sides={left:'Левая сторона',right:'Правая сторона'};
 const phaseNames={prep:'Подготовка',work:'Выполнение',side:'Смена стороны',rest:'Отдых',between:'Между подходами'};
@@ -72,7 +79,7 @@ function notice(message) {
   toast.hidden=false;
   toastTimer=setTimeout(()=>{toast.hidden=true;},3800);
 }
-const breathing=createBreathing({read:()=>db,save,go,render,notice,modal:showModal,closeModal,pauseWorkout:()=>{
+const breathing=createBreathing({read:()=>db,record:recordActivity,save,go,render,notice,modal:showModal,closeModal,pauseWorkout:()=>{
   if(db.session?.paused===null)withSession(togglePause);
   signals.stop();quietVoice();
 }});
@@ -83,11 +90,25 @@ function save(replace=false) {
     const next=replace?db:mergeState(persisted,db,latest);
     localStorage.setItem(STORAGE_KEY,JSON.stringify(next));
     db=next;persisted=structuredClone(db);
-    unavailable=false;hasLocalJournal=true;cloud?.changed();
+    unavailable=false;hasLocalJournal=true;
+    if(completionToSave&&next.history.some(row=>row.id===completionToSave.row.id)) {
+      const {before,row}=completionToSave;
+      completionToSave=null;
+      const motion=vineTransition(before,vineProgress(next.history,next.settings.vineActivatedAt),row);
+      if(motion&&document.visibilityState==='visible'&&row.completedDate===vineDateKey())vineToShow={motion,row};
+    }
+    cloud?.changed();
+    return true;
   } catch {
     unavailable=true;
     notice('Браузер не смог сохранить данные. Резервную копию можно скачать в настройках.');
+    return false;
   }
+}
+function activateVine() {
+  if(db.settings.vineActivatedAt)return;
+  db.settings.vineActivatedAt=vineOpenedAt;
+  save();
 }
 function go(next) {
   if (route()===next && location.hash) {render();window.scrollTo(0,0);}
@@ -197,17 +218,26 @@ function finish(stopped=false,showResult=true) {
     stopped,items,...(s.programVersion?{programVersion:s.programVersion}:{})
   };
   db.session=null;
-  recordActivity(row,s.eventId);
+  recordActivity(row,s.eventId,{completed:now,eligible:!isPartial(row),animate:showResult&&appStarted&&route()==='training'});
   if (!showResult) return;
   if (db.settings.sounds&&document.visibilityState==='visible') scheduleSound([490,660,830]);
   if (!db.settings.music&&db.settings.voice&&document.visibilityState==='visible') voice(isPartial(row)?'Занятие сохранено.':'Тренировка завершена.');
   selectedProgram=null;go('today');
 }
-function recordActivity(row,eventId) {
+function recordActivity(row,eventId,{completed,eligible=false,animate=true}={}) {
+  if(completed!==undefined) {
+    const date=new Date(completed);
+    row={...row,completedAt:date.toISOString(),completedDate:vineDateKey(date),...(eligible?{vineEligible:true}:{})};
+  }
+  if(eligible&&!db.history.some(item=>item.id===row.id)) {
+    db.settings.vineActivatedAt??=vineOpenedAt;
+    if(animate&&document.visibilityState==='visible')completionToSave={row,before:vineProgress(persisted.history,db.settings.vineActivatedAt)};
+  }
   appendActivity(db,row,eventId);
-  save();
+  const saved=save();
   closeModal();
   setWake();
+  return saved;
 }
 function cueForPhase(s,now) {
   if (s.paused!==null||document.visibilityState!=='visible'||route()!=='training') return;
@@ -232,12 +262,20 @@ function cueForPhase(s,now) {
 function render() {
   const page=route();
   dayShown=today();
+  practiceDayShown=vineDateKey();
   document.body.classList.toggle('at-home',page==='today');
   document.body.classList.toggle('training',page==='training'&&!!db.session);
   document.body.classList.toggle('breathing-active',page==='breathing-session'&&breathing.active);
   header.hidden=true;
   header.innerHTML='';
   mobile.innerHTML=navigation(page);
+  const previousPlant=page==='today'?root.querySelector('.garden-plant'):null;
+  const newVineResult=page==='today'&&!cloudLoading?vineToShow:null;
+  if(newVineResult) {
+    visibleVineResult=newVineResult;
+    vineToShow=null;
+  }
+  if(visibleVineResult?.row.completedDate!==practiceDayShown)visibleVineResult=null;
   let pageContent;
   switch (page) {
     case 'breathing': case 'breathing-session': case 'breathing-summary': pageContent=breathing.view(page);break;
@@ -251,10 +289,22 @@ function render() {
       pageContent=runner(db.session,db.settings);
       renderedPhase=db.session.stamp+':'+db.session.cursor+':'+db.session.paused;
       break;
-    default: pageContent=todayView(db,dayShown,selectedProgram,!unavailable);
+    default: pageContent=todayView(db,dayShown,selectedProgram,!unavailable,{
+      practiceDay:practiceDayShown,progress:unavailable?vineProgress(persisted.history,persisted.settings.vineActivatedAt):undefined,
+      motion:newVineResult?.motion,result:visibleVineResult
+    });
   }
   const storageNotice=unavailable?'<p class="notice attention" style="margin-bottom:12px">Хранение в этом браузере сейчас недоступно. Данные могут не пережить перезагрузку.</p>':'';
   root.innerHTML=storageNotice+(cloudLoading?'<div class="journal-loading" role="status">Открываем твой день…</div>':pageContent);
+  if(previousPlant&&!newVineResult) {
+    const plant=root.querySelector('.garden-plant');
+    if(plant?.dataset.vineState===previousPlant.dataset.vineState)plant.replaceWith(previousPlant);
+  }
+  if(newVineResult) {
+    const update=root.querySelector('.garden-live');
+    const message=root.querySelector('.garden-result')?.textContent;
+    if(update&&message)requestAnimationFrame(()=>{update.textContent=message;});
+  }
   if(!cloudLoading)breathing.mounted();
   setWake();
 }
@@ -262,7 +312,7 @@ function sync() {
   const s=db.session;
   if (!s) {
     if(route()==='training'){go('today');return;}
-    if (today()!==dayShown && route()==='today') { selectedProgram=null;render(); }
+    if ((today()!==dayShown||vineDateKey()!==practiceDayShown) && route()==='today') { selectedProgram=null;render(); }
     return;
   }
   const now=Date.now();
@@ -418,7 +468,8 @@ const handlers = {
     if(db.history.some(item=>item.planId===id)) return;
     if (row.date>today()) {notice('Отметить можно сегодня или позже.');return;}
     if (db.session?.eventId===id) { handlers.resume();return; }
-    recordActivity({...row,id:uid()},id);
+    const eligible=row.date===today()&&Object.hasOwn(PROGRAM,row.type);
+    recordActivity({...row,id:uid()},id,eligible?{completed:Date.now(),eligible}:undefined);
     selectedProgram=null;go('today');
   },
   'manual-complete'(type) {
@@ -427,7 +478,7 @@ const handlers = {
     if (db.session?.id===type) { handlers.resume();return; }
     if (db.history.some(row=>row.type===type&&row.date===date&&!isPartial(row))) return;
     const scheduled=db.events.find(item=>item.type===type&&item.date===date);
-    recordActivity({...scheduled,id:uid(),date,type},scheduled?.id);
+    recordActivity({...scheduled,id:uid(),date,type},scheduled?.id,{completed:Date.now(),eligible:true});
     selectedProgram=null;go('today');
   },
   'switch-session'(value) {
@@ -444,6 +495,7 @@ const handlers = {
   },
   'confirm-delete-event'(id) {db.events=db.events.filter(item=>item.id!==id);save();closeModal();render();},
   'confirm-delete-log'(id) {db.history=db.history.filter(item=>item.id!==id);save();closeModal();render();},
+  'retry-save'() {if(save())render();},
   'try-audio'() { testSignal(db.settings); },
   'test-audio'() { testSignal(db.settings); },
   'audio-heard'() {
@@ -462,6 +514,8 @@ const handlers = {
   'import-confirm'() {
     if (!importData) return;
     if (db.session||breathing.active) {closeModal();notice('Заверши текущее занятие перед импортом.');return;}
+    const activation=earliestVineActivation(db.settings.vineActivatedAt,importData.settings.vineActivatedAt);
+    if(activation)importData.settings.vineActivatedAt=activation;
     db=importData;
     importData=null;
     save(true);closeModal();render();notice('Резервная копия восстановлена');
@@ -589,6 +643,10 @@ window.addEventListener('hashchange',()=>{
   closeModal();
   if (route()!=='training') quietVoice();
   if(route()==='today') selectedProgram=null;
+  else {
+    visibleVineResult=null;
+    if(route()!=='breathing-summary')vineToShow=null;
+  }
   render();
   window.scrollTo(0,0);
   sync();
@@ -598,7 +656,7 @@ document.addEventListener('visibilitychange',()=>{
   if (document.visibilityState==='visible') {refreshHomeScene();sync();void cloud?.sync();}
   setWake();
 });
-window.addEventListener('pagehide',()=>breathing.pagehide());
+window.addEventListener('pagehide',()=>{vineToShow=null;visibleVineResult=null;breathing.pagehide();});
 window.addEventListener('pageshow',()=>{refreshHomeScene();sync();void cloud?.sync();});
 window.addEventListener('online',()=>void cloud?.sync());
 window.addEventListener('storage',event=>{
@@ -616,6 +674,7 @@ if(location.hash==='#summary') history.replaceState(null,'','#today');
 refreshHomeScene();
 render();
 sync();
+appStarted=true;
 setInterval(sync,200);
 
 cloud=new CloudJournal({shared:true,importLocal:hasLocalJournal,legacyKey:legacyJournalKey,storage:(()=>{try{return localStorage;}catch{return null;}})(),read:()=>db,apply:next=>{
@@ -629,5 +688,5 @@ cloud=new CloudJournal({shared:true,importLocal:hasLocalJournal,legacyKey:legacy
 }});
 cloudStatus=cloud.status;
 const initialCloudLabel=document.querySelector('#cloud-status');if(initialCloudLabel)initialCloudLabel.textContent=cloudStatus;
-void cloud.start().finally(()=>{if(cloudLoading){cloudLoading=false;render();}});
+void cloud.start().finally(()=>{activateVine();if(cloudLoading){cloudLoading=false;render();}});
 setInterval(()=>{if(document.visibilityState==='visible') void cloud.poll();},3000);

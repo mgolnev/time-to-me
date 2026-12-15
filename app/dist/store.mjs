@@ -1,14 +1,11 @@
 import {DEFAULT_SETTINGS,INITIAL_EVENTS,INITIAL_HISTORY,REST_OPTIONS,PROGRAMS,EVENT_TYPES,BY_ID,LABELS,maxExerciseAmount} from './program.mjs';
 import {sanitizeBreathing,BREATH_BY_ID} from './breathing-model.mjs';
+import {earliestVineActivation,normalizeVineTimestamp,validCalendarDate} from './vine-model.mjs';
 
 export const STORAGE_KEY = 'vremya-db-v1';
 export const freshDB = () => ({version:1,settings:structuredClone(DEFAULT_SETTINGS),events:structuredClone(INITIAL_EVENTS),history:structuredClone(INITIAL_HISTORY),session:null});
 export const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2);
-export const validDate = value => {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const stamp=Date.parse(value+'T12:00:00Z');
-  return Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===value;
-};
+export const validDate = validCalendarDate;
 const validTime = value => typeof value==='string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 const count = (value,min,max) => Number.isInteger(value) && value>=min && value<=max;
 const exists = (object,key) => Object.hasOwn(object,key);
@@ -18,6 +15,8 @@ const text = (value,max) => typeof value==='string' ? value.slice(0,max) : '';
 export function sanitizeSettings(input) {
   const x = object(input)?input:{};
   const settings = structuredClone(DEFAULT_SETTINGS);
+  const activation=normalizeVineTimestamp(x.vineActivatedAt);
+  if(activation)settings.vineActivatedAt=activation;
   settings.breathing=sanitizeBreathing(x.breathing);
   for (const key of ['rest','morningRest']) if (REST_OPTIONS.includes(x[key])) settings[key]=x[key];
   for (const key of ['down','up']) if (count(x[key],1,10)) settings[key]=x[key];
@@ -44,6 +43,10 @@ function sanitizeRow(x, log=false) {
   for (const [key,max] of Object.entries({coach:100,note:1600})) if (text(x[key],max)) row[key]=text(x[key],max);
   for (const [key,min,max] of [['minutes',0,1440],['intensity',1,10],['cost',0,10000000]]) if (bounded(x[key],min,max)) row[key]=x[key];
   if (!log) return row;
+  const completedAt=normalizeVineTimestamp(x.completedAt);
+  if(completedAt)row.completedAt=completedAt;
+  if(validDate(x.completedDate))row.completedDate=x.completedDate;
+  if(x.vineEligible===true)row.vineEligible=true;
   if (text(x.planId,100)) row.planId=text(x.planId,100);
   for (const [key,min,max] of [['seconds',0,86400],['difficulty',1,10],['standing',0,600]]) if (bounded(x[key],min,max)) row[key]=x[key];
   if (x.stopped===true) row.stopped=true;
@@ -110,6 +113,9 @@ export function mergeState(base,draft,stored) {
     if(JSON.stringify(base[key])===JSON.stringify(draft[key])) continue;
     next[key]=['events','history'].includes(key)?mergeRows(base[key],draft[key],stored[key]):structuredClone(draft[key]);
   }
+  const activation=earliestVineActivation(base.settings.vineActivatedAt,draft.settings.vineActivatedAt,stored.settings.vineActivatedAt);
+  if(activation)next.settings.vineActivatedAt=activation;
+  else delete next.settings.vineActivatedAt;
   if(next.session&&next.history.some(row=>row.id===next.session.stamp)) next.session=null;
   return next;
 }
